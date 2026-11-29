@@ -1,0 +1,357 @@
+local _, W = ...
+
+-- The options page (Esc > Options > AddOns > Windup), also opened by /windup.
+-- Every change applies at once, so the bars can be sized while watching them.
+
+local TITLE = "Windup"
+
+local canvas = CreateFrame("Frame")
+canvas:Hide()
+local scroll = CreateFrame("ScrollFrame", "WindupOptionsScroll", canvas, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 0, -4)
+scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+local panel = CreateFrame("Frame", nil, scroll)
+panel:SetSize(600, 1)
+scroll:SetScrollChild(panel)
+scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(width) end)
+
+local refreshers = {}
+local Refresh -- re-reads every control from the settings; defined at the end of the page
+local y = -16
+
+local function Gap(height) y = y - height end
+
+local function Text(font)
+  local text = panel:CreateFontString(nil, "ARTWORK", font)
+  text:SetJustifyH("LEFT")
+  return text
+end
+
+local function Header(label)
+  Gap(8)
+  local header = Text("GameFontNormal")
+  header:SetPoint("TOPLEFT", 16, y)
+  header:SetText(label)
+  local line = panel:CreateTexture(nil, "ARTWORK")
+  line:SetColorTexture(1, 0.82, 0, 0.25)
+  line:SetHeight(1)
+  line:SetPoint("LEFT", header, "RIGHT", 8, 0)
+  line:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+  Gap(24)
+end
+
+local function Checkbox(key, label, description)
+  local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+  check:SetSize(26, 26)
+  check:SetPoint("TOPLEFT", 20, y)
+  local text = Text("GameFontHighlight")
+  text:SetPoint("LEFT", check, "RIGHT", 4, 1)
+  text:SetText(label)
+  if description then
+    local note = Text("GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -3)
+    note:SetText(description)
+  end
+  check:SetScript("OnClick", function(self) W.Set(key, self:GetChecked() and true or false) end)
+  refreshers[#refreshers + 1] = function() check:SetChecked(W.db[key] and true or false) end
+  Gap(description and 40 or 30)
+end
+
+-- A slider for a whole number of pixels.
+local function Slider(key, label, minimum, maximum)
+  local title = Text("GameFontHighlight")
+  title:SetPoint("TOPLEFT", 24, y)
+  title:SetText(label)
+
+  local slider = CreateFrame("Slider", nil, panel)
+  slider:SetOrientation("HORIZONTAL")
+  slider:SetSize(240, 16)
+  slider:SetPoint("TOPLEFT", 200, y + 2)
+  slider:SetMinMaxValues(minimum, maximum)
+  slider:SetValueStep(1)
+  slider:SetObeyStepOnDrag(true)
+  slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  local track = slider:CreateTexture(nil, "BACKGROUND")
+  track:SetColorTexture(0, 0, 0, 0.6)
+  track:SetPoint("LEFT")
+  track:SetPoint("RIGHT")
+  track:SetHeight(6)
+
+  local value = Text("GameFontHighlight")
+  value:SetPoint("LEFT", slider, "RIGHT", 10, 0)
+
+  slider:SetScript("OnValueChanged", function(_, amount)
+    amount = math.floor(amount + 0.5)
+    value:SetText(amount .. " px")
+    if W.db and W.db[key] ~= amount then W.Set(key, amount) end
+  end)
+  refreshers[#refreshers + 1] = function()
+    slider:SetValue(W.db[key])
+    value:SetText(W.db[key] .. " px")
+  end
+  Gap(30)
+end
+
+-- Turns a button into a dropdown. Built by hand so it doesn't depend on which of the game's
+-- dropdown systems this client has. GetItems() returns { { value, label }, ... }, GetCurrent()
+-- the value in use (shown in gold in the list), and OnPick(value) runs when a row is clicked.
+local menus = {}
+local function CloseMenus()
+  for _, menu in ipairs(menus) do menu:Hide() end
+end
+canvas:HookScript("OnHide", CloseMenus)
+
+local ROW = 20
+local function AttachDropdown(button, GetItems, GetCurrent, OnPick)
+  local arrow = button:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture("Interface\Buttons\Arrow-Down-Up")
+  arrow:SetSize(14, 14)
+  arrow:SetPoint("RIGHT", button, "RIGHT", -6, -3)
+
+  local menu = CreateFrame("Frame", nil, button)
+  menu:SetFrameStrata("FULLSCREEN_DIALOG")
+  menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -2)
+  menu:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -2)
+  menu:EnableMouse(true)
+  menu:Hide()
+  menus[#menus + 1] = menu
+  local edge = menu:CreateTexture(nil, "BACKGROUND")
+  edge:SetColorTexture(1, 0.82, 0, 0.6)
+  edge:SetPoint("TOPLEFT", -1, 1)
+  edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  local backing = menu:CreateTexture(nil, "BORDER")
+  backing:SetColorTexture(0.06, 0.06, 0.06, 1)
+  backing:SetAllPoints()
+
+  -- an invisible sheet behind the list: a click anywhere else closes it
+  local catcher = CreateFrame("Button", nil, menu)
+  catcher:SetFrameStrata("FULLSCREEN")
+  catcher:SetAllPoints(UIParent)
+  catcher:SetScript("OnClick", function() menu:Hide() end)
+
+  local rows = {}
+  local function Row(i)
+    local row = rows[i]
+    if row then return row end
+    row = CreateFrame("Button", nil, menu)
+    row:SetHeight(ROW)
+    row:SetPoint("TOPLEFT", 2, -2 - (i - 1) * ROW)
+    row:SetPoint("TOPRIGHT", -2, -2 - (i - 1) * ROW)
+    local highlight = row:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetColorTexture(1, 0.82, 0, 0.25)
+    highlight:SetAllPoints()
+    row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.label:SetPoint("LEFT", 8, 0)
+    row.label:SetPoint("RIGHT", -8, 0)
+    row.label:SetJustifyH("LEFT")
+    row.label:SetWordWrap(false)
+    row:SetScript("OnClick", function(self)
+      menu:Hide()
+      OnPick(self.value)
+    end)
+    rows[i] = row
+    return row
+  end
+
+  button:SetScript("OnClick", function()
+    if menu:IsShown() then
+      menu:Hide()
+      return
+    end
+    CloseMenus()
+    local items, current = GetItems(), GetCurrent()
+    for i, item in ipairs(items) do
+      local row = Row(i)
+      row.value = item[1]
+      row.label:SetText(item[1] == current and ("|cffffd100" .. item[2] .. "|r") or item[2])
+      row:Show()
+    end
+    for i = #items + 1, #rows do rows[i]:Hide() end
+    menu:SetHeight(#items * ROW + 4)
+    menu:Show()
+  end)
+end
+
+-- A dropdown for a short list of choices: { { value, label }, ... }.
+local function Choice(key, label, choices)
+  local title = Text("GameFontHighlight")
+  title:SetPoint("TOPLEFT", 24, y)
+  title:SetText(label)
+
+  local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  button:SetSize(180, 22)
+  button:SetPoint("TOPLEFT", 200, y + 4)
+
+  local function Show()
+    for _, choice in ipairs(choices) do
+      if choice[1] == W.db[key] then
+        button:SetText(choice[2])
+        return
+      end
+    end
+    button:SetText(choices[1][2])
+  end
+  AttachDropdown(button,
+    function() return choices end,
+    function() return W.db[key] end,
+    function(value)
+      W.Set(key, value)
+      Show()
+    end)
+  refreshers[#refreshers + 1] = Show
+  Gap(30)
+end
+
+-- The page -------------------------------------------------------------------------------------------
+
+-- Profiles: every character uses Default until it's given a profile of its own.
+Header("Profile")
+do
+  local note = Text("GameFontDisableSmall")
+  note:SetPoint("TOPLEFT", 24, y)
+  note:SetText("All your characters share the Default profile. Give a character its own to set it up differently.")
+  Gap(22)
+
+  local title = Text("GameFontHighlight")
+  title:SetPoint("TOPLEFT", 24, y)
+  title:SetText("This character uses")
+  local pick = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  pick:SetSize(240, 22)
+  pick:SetPoint("TOPLEFT", 200, y + 4)
+  Gap(32)
+
+  AttachDropdown(pick,
+    function()
+      local items = {}
+      for i, name in ipairs(W.Profiles()) do items[i] = { name, name } end
+      return items
+    end,
+    function() return W.profile end,
+    function(name)
+      W.UseProfile(name)
+      Refresh()
+    end)
+
+  local create = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  create:SetSize(240, 22)
+  create:SetPoint("TOPLEFT", 20, y)
+  create:SetText("New profile for this character")
+  local delete = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  delete:SetSize(160, 22)
+  delete:SetPoint("LEFT", create, "RIGHT", 8, 0)
+  delete:SetText("Delete this profile")
+  Gap(30)
+
+  -- the new profile is named after the character and starts as a copy of the current settings
+  create:SetScript("OnClick", function()
+    W.NewProfile(W.character)
+    W.Print("this character now has its own profile, copied from the one it was using.")
+    Refresh()
+  end)
+
+  StaticPopupDialogs["WINDUP_DELETE_PROFILE"] = {
+    text = "Delete the Windup profile \"%s\"? Characters using it go back to Default.",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(_, name)
+      W.DeleteProfile(name)
+      Refresh()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+  }
+  delete:SetScript("OnClick", function()
+    local popup = StaticPopup_Show("WINDUP_DELETE_PROFILE", W.profile)
+    if popup then popup.data = W.profile end
+  end)
+
+  refreshers[#refreshers + 1] = function()
+    pick:SetText(W.profile)
+    CloseMenus()
+    create:SetEnabled(WindupDB.profiles[W.character] == nil)
+    delete:SetEnabled(W.profile ~= W.DEFAULT_PROFILE)
+  end
+end
+
+Header("Position")
+Checkbox("locked", "Lock the bars",
+  "Unlocked, the bars show a sample and can be dragged. Lock them when they're in place.")
+Checkbox("showMinimap", "Show the minimap button")
+
+Header("Size")
+Slider("width", "Width", 100, 600)
+Slider("castHeight", "Cast bar height", 10, 48)
+Slider("swingHeight", "Swing bar thickness", 1, 16)
+
+Header("Cast bar")
+Checkbox("showIcon", "Show the spell icon")
+Choice("timePosition", "Cast time position", {
+  { "RIGHT", "Right" }, { "CENTER", "Centre" }, { "LEFT", "Left" },
+})
+Choice("timeFormat", "Cast time format", {
+  { "BOTH", "1.2 / 2.0" }, { "REMAINING", "Time left (0.8)" },
+})
+Checkbox("hideBlizzard", "Hide the game's own cast bar",
+  "Turning this off takes effect after a /reload.")
+
+Header("Swing timer")
+Choice("swingVisibility", "Show the swing bar", {
+  { "COMBAT", "In combat" }, { "ALWAYS", "Always" }, { "SWINGING", "Only while swinging" },
+})
+Checkbox("swingRange", "Turn red when the target is out of range",
+  "The swing bar goes red while your target is out of reach: too far away, or too close for a bow or gun.")
+Checkbox("offHandBar", "Off-hand bar",
+  "A second thin bar under the first, for dual wielding. It only appears once your off-hand weapon has swung.")
+
+Header("Resource bar")
+Checkbox("showResource", "Show mana, rage or energy above the cast bar")
+Slider("resourceHeight", "Resource bar height", 2, 24)
+Checkbox("resourceCurrent", "Show the current amount")
+Checkbox("resourceMax", "Show the maximum",
+  "With both on, the bar reads 120 / 160.")
+Checkbox("resourcePercent", "Show the percentage",
+  "On the right of the bar. The bar is drawn at least 11 px tall while it shows any text.")
+
+Header("Combo points")
+Checkbox("showCombo", "Show combo points above the bars",
+  "Only appears on a rogue, or a druid in cat form.")
+Slider("comboHeight", "Combo point height", 2, 16)
+
+Gap(8)
+local reset = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+reset:SetSize(160, 22)
+reset:SetPoint("TOPLEFT", 20, y)
+reset:SetSize(200, 22)
+reset:SetText("Reset this profile to defaults")
+Gap(30)
+
+panel:SetHeight(16 - y)
+
+function Refresh()
+  if not W.db then return end
+  for _, refresh in ipairs(refreshers) do refresh() end
+end
+canvas:SetScript("OnShow", Refresh)
+reset:SetScript("OnClick", function()
+  W.Reset()
+  Refresh()
+end)
+
+local category
+if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+  category = Settings.RegisterCanvasLayoutCategory(canvas, TITLE)
+  Settings.RegisterAddOnCategory(category)
+end
+
+function W.OpenOptions()
+  if not category then
+    W.Print("the game's options window isn't available. Type /windup help for the commands.")
+    return
+  end
+  if InCombatLockdown() then
+    W.Print("the options can't open during combat.")
+    return
+  end
+  Settings.OpenToCategory(category:GetID())
+end
