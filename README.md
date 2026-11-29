@@ -4,7 +4,7 @@ Windup puts your cast bar and your swing timer in one small block, so the two th
 
 It is built for WoW Forever and works for every class.
 
-![Windup in a fight: a swing, a full cast, then the next swing](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/windup-demo.gif)
+![Windup in a fight: a swing, a full cast, then the next swing](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/windup-cast-bar-swing-timer-demo.gif)
 
 
 ## Setting it up
@@ -23,7 +23,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - Crafting shows the icon of the item you are making.
 - Can replace the game's own player cast bar.
 
-![A cast in progress with the mana bar above and the swing timer below](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/01-cast-and-swing.png)
+![A cast in progress with the mana bar above and the swing timer below](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/cast-bar-and-swing-timer.png)
 
 
 **Swing timer**
@@ -33,11 +33,11 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - Turns red when your target is out of reach, including a target that is too close for a bow or gun.
 - Show it always, only in combat, or only while you are swinging.
 
-![The green melee swing bar under a rage bar](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/02-melee-swing.png)
+![The green melee swing bar under a rage bar](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/melee-swing-timer-warrior.png)
 
-![The blue ranged swing bar on a hunter](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/03-ranged-swing.png)
+![The blue ranged swing bar on a hunter](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/ranged-swing-timer-hunter.png)
 
-![The swing bar turned red with the target out of reach](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/04-out-of-range.png)
+![The swing bar turned red with the target out of reach](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/swing-timer-out-of-range.png)
 
 
 **Resource bar** (optional)
@@ -47,7 +47,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 **Combo points**
 - A row of pips on top for rogues and cat-form druids. The last point is red, so a full set stands out.
 
-![A rogue with four combo points, energy, and main-hand and off-hand swing bars](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/05-rogue-dual-wield.png)
+![A rogue with four combo points, energy, and main-hand and off-hand swing bars](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/rogue-combo-points-dual-wield.png)
 
 
 ## Who it is for
@@ -56,16 +56,16 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - **Warriors, rogues, paladins and shamans:** time abilities around your swings, with main hand and off-hand tracked separately.
 - **Casters:** a clean cast bar, plus a wand timer when you are out of mana.
 
-![A channelled spell showing its name](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/07-mage-channel.png)
+![A channelled spell showing its name](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/mage-channelled-spell.png)
 
-![The blue swing bar while wanding](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/08-mage-wand.png)
+![The blue swing bar while wanding](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/mage-wand-swing-timer.png)
 
 
 ## Options
 
-![The options: profile, position, size and cast bar](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/09-options-1.png)
+![The options: profile, position, size and cast bar](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/options-profile-size-cast-bar.png)
 
-![The options: swing timer, resource bar and combo points](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/10-options-2.png)
+![The options: swing timer, resource bar and combo points](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/options-swing-resource-combo.png)
 
 
 ## Profiles
