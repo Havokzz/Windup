@@ -4,6 +4,7 @@
 ## Version: @project-version@
 ## Author: Havokzz
 ## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1840035
 ## IconTexture: Interface\AddOns\Windup\Media\logo
 ## SavedVariables: WindupDB
 ## Category: Combat
