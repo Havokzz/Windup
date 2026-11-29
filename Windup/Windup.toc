@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Windup: Cast Bar & Swing Timer
 ## Notes: A player cast bar with a thin swing timer attached underneath and an optional resource bar on top. One swing bar covers melee, wands, bows and guns.
-## Version: 1.0.0
+## Version: @project-version@
 ## Author: Havokzz
 ## X-License: All Rights Reserved
 ## IconTexture: Interface\AddOns\Windup\Media\logo
