@@ -11,7 +11,7 @@ The TOC's version is the placeholder @project-version@, which the release packag
 tag. Here it's replaced with `git describe --tags`: the latest tag, plus "-<commits>-g<hash>" when
 there are commits after it. Before the first tag exists, pass the version instead:
 
-    python tools/package.py 1.0.0
+    python tools/package.py v1.0.0
 """
 import pathlib
 import subprocess
@@ -25,13 +25,13 @@ INCLUDE = {".toc", ".lua", ".xml", ".tga", ".blp", ".png", ".ogg", ".mp3", ""}  
 PLACEHOLDER = "@project-version@"
 
 if len(sys.argv) > 1:
-    version = sys.argv[1].lstrip("v")
+    version = sys.argv[1]
 else:
     try:
         version = subprocess.run(["git", "describe", "--tags"], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.strip().lstrip("v")
+                                 check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError) as error:
-        sys.exit(f"couldn't read the version from git tags (pass it instead, e.g. 1.0.0): {error}")
+        sys.exit(f"couldn't read the version from git tags (pass it instead, e.g. v1.0.0): {error}")
 
 toc = (SOURCE / f"{ADDON}.toc").read_text(encoding="utf-8")
 listed = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith("#")]
