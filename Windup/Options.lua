@@ -299,6 +299,9 @@ Header("Swing timer")
 Choice("swingVisibility", "Show the swing bar", {
   { "COMBAT", "In combat" }, { "ALWAYS", "Always" }, { "SWINGING", "Only while swinging" },
 })
+Choice("swingPosition", "Swing bar position", {
+  { "BELOW", "Below the cast bar" }, { "ABOVE", "Above the cast bar" },
+})
 Checkbox("swingRange", "Turn red when the target is out of range",
   "The swing bar goes red while your target is out of reach: too far away, or too close for a bow or gun.")
 Checkbox("offHandBar", "Off-hand bar",

@@ -1,7 +1,8 @@
 local _, W = ...
 
--- The root frame: exactly the cast bar's rectangle. The swing bars hang below it and the
--- resource bar sits above it, so its position is the position of the whole block.
+-- The root frame: the cast bar's rectangle. The swing bars hang below it and the resource bar
+-- sits above it, so its position is the position of the whole block. With the swing bars set to
+-- sit above the cast bar, they take the top of this rectangle and the cast bar is pushed down.
 
 local root = CreateFrame("Frame", "WindupFrame", UIParent)
 root:SetFrameStrata("MEDIUM")
@@ -45,10 +46,8 @@ for i = 1, 4 do
   outline[i]:SetColorTexture(1, 0.82, 0, 0.9)
   outline[i]:Hide()
 end
-outline[1]:SetPoint("TOPLEFT", -2, 2)    outline[1]:SetPoint("TOPRIGHT", 2, 2)       outline[1]:SetHeight(1)
-outline[2]:SetPoint("BOTTOMLEFT", -2, -2) outline[2]:SetPoint("BOTTOMRIGHT", 2, -2)  outline[2]:SetHeight(1)
-outline[3]:SetPoint("TOPLEFT", -2, 2)    outline[3]:SetPoint("BOTTOMLEFT", -2, -2)   outline[3]:SetWidth(1)
-outline[4]:SetPoint("TOPRIGHT", 2, 2)    outline[4]:SetPoint("BOTTOMRIGHT", 2, -2)   outline[4]:SetWidth(1)
+outline[1]:SetHeight(1) outline[2]:SetHeight(1) -- top, bottom
+outline[3]:SetWidth(1)  outline[4]:SetWidth(1)  -- left, right (placed in the layout below)
 
 -- Moving starts on the press itself. (A registered drag only starts after the mouse has travelled
 -- a few pixels, which felt laggy.) The notice drags the block too, so there's a big target.
@@ -82,11 +81,20 @@ W.AddLayout(function()
   local point = db.point
   root:SetPoint(point[1], UIParent, point[2], point[3], point[4])
   root:EnableMouse(not db.locked)
-  -- the clickable area also covers the resource bar above and the swing bars below
+  -- the clickable area also covers the bars stacked above (resource bar, combo points) and
+  -- whatever is below: the swing bars, or the cast bar when the swing bars have pushed it down
+  local push = W.SwingStackHeight and W.SwingStackHeight() or 0
   local stacked = (W.ResourceHeight and W.ResourceHeight() or 0) + (W.ComboHeight and W.ComboHeight() or 0)
   local top = stacked + 4
-  local bottom = (db.swingHeight + 2) * (db.offHandBar and 2 or 1) + 4
+  local bottom = push + 4
+  if push == 0 then bottom = (db.swingHeight + 2) * (db.offHandBar and 2 or 1) + 4 end
   root:SetHitRectInsets(-4, -4, -top, -bottom)
+  -- the outline follows the cast bar
+  for i = 1, 4 do outline[i]:ClearAllPoints() end
+  outline[1]:SetPoint("TOPLEFT", -2, 2 - push)     outline[1]:SetPoint("TOPRIGHT", 2, 2 - push)
+  outline[2]:SetPoint("BOTTOMLEFT", -2, -2 - push) outline[2]:SetPoint("BOTTOMRIGHT", 2, -2 - push)
+  outline[3]:SetPoint("TOPLEFT", -2, 2 - push)     outline[3]:SetPoint("BOTTOMLEFT", -2, -2 - push)
+  outline[4]:SetPoint("TOPRIGHT", 2, 2 - push)     outline[4]:SetPoint("BOTTOMRIGHT", 2, -2 - push)
   notice:ClearAllPoints()
   local above = 6 + stacked
   notice:SetPoint("BOTTOM", root, "TOP", 0, above)

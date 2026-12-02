@@ -20,8 +20,7 @@ local COLOR_FAIL = { 0.85, 0.2, 0.2 }
 local root = W.root
 
 local cast = CreateFrame("Frame", nil, root)
-cast:SetAllPoints(root)
-cast:Hide()
+cast:Hide() -- placed in the layout below
 
 local icon = cast:CreateTexture(nil, "ARTWORK")
 icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -301,6 +300,12 @@ end
 W.AddLayout(function()
   local db = W.db
   local height = db.castHeight
+
+  -- pushed down by the swing bars when they sit above the cast bar
+  local push = W.SwingStackHeight and W.SwingStackHeight() or 0
+  cast:ClearAllPoints()
+  cast:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -push)
+  cast:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, -push)
 
   icon:ClearAllPoints()
   bar:ClearAllPoints()

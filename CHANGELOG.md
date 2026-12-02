@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- **Swing bar position**: a new option puts the swing timer above the cast bar, directly under the resource bar, so there is no gap when the cast bar is hidden. Below the cast bar is still the default.
+
 ## 1.0.0
 
 First release.

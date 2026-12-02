@@ -192,19 +192,39 @@ W.OnEvent("PLAYER_REGEN_ENABLED", function() Refresh(main) Refresh(off) end)
 W.OnEvent("PLAYER_EQUIPMENT_CHANGED", function(slot)
   if slot == 17 then
     off.running, off.lastLength, off.endedAt = false, nil, nil
-    Refresh(off)
+    W.Apply() -- above the cast bar, the room kept for the off-hand bar depends on the weapon
   end
 end)
+
+-- Whether room is kept for the off-hand bar.
+local function OffHandRoom()
+  return W.db.offHandBar and DualWielding()
+end
+
+-- How far the swing bars push the cast bar down when they sit above it. The resource bar and the
+-- combo points stay where they are. Zero when the swing bars hang below.
+function W.SwingStackHeight()
+  local db = W.db
+  if db.swingPosition ~= "ABOVE" then return 0 end
+  return (db.swingHeight + 2) * (OffHandRoom() and 2 or 1)
+end
 
 W.AddLayout(function()
   local db = W.db
   main:ClearAllPoints()
-  main:SetPoint("TOPLEFT", root, "BOTTOMLEFT", 0, -2)
-  main:SetPoint("TOPRIGHT", root, "BOTTOMRIGHT", 0, -2)
-  main:SetHeight(db.swingHeight)
   off:ClearAllPoints()
+  if db.swingPosition == "ABOVE" then
+    -- where the cast bar normally starts, right under the resource bar: main hand, then the
+    -- off-hand, then the cast bar, which is pushed down to make room
+    main:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
+    main:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, 0)
+  else
+    main:SetPoint("TOPLEFT", root, "BOTTOMLEFT", 0, -2)
+    main:SetPoint("TOPRIGHT", root, "BOTTOMRIGHT", 0, -2)
+  end
   off:SetPoint("TOPLEFT", main, "BOTTOMLEFT", 0, -2)
   off:SetPoint("TOPRIGHT", main, "BOTTOMRIGHT", 0, -2)
+  main:SetHeight(db.swingHeight)
   off:SetHeight(db.swingHeight)
   Refresh(main)
   Refresh(off)

@@ -19,6 +19,7 @@ W.defaults = {
   showCombo = true,       -- combo point pips on top (only appears for rogues and cat-form druids)
   comboHeight = 6,
   swingVisibility ="COMBAT", -- ALWAYS, COMBAT or SWINGING
+  swingPosition = "BELOW", -- BELOW the cast bar, or ABOVE it (directly under the resource bar)
   swingRange = true,      -- the swing bar turns red while the target is out of auto-attack range
   hideBlizzard = true,   -- hide the game's own player cast bar
   showMinimap = true,     -- the minimap button
