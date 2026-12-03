@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Spell queue marker: a band at the end of the cast bar shows when your next spell can be queued. It is subtle by default. Pick a brighter colour or turn it off in the options.
+- New installs start with the resource bar on and the swing timer above the cast bar. Existing settings are not changed.
+- The options page and the unlock notice have a new flat look for dropdowns and buttons.
+
 ## 1.1.0
 
 - **Swing bar position**: a new option puts the swing timer above the cast bar, directly under the resource bar, so there is no gap when the cast bar is hidden. Below the cast bar is still the default.

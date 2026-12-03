@@ -21,13 +21,14 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - Spell icon, spell name and cast time, as "1.2 / 2.0" or as time left.
 - Channelled spells show the spell's name, not just "Channeling".
 - Crafting shows the icon of the item you are making.
+- A band at the end of the bar marks the spell queue window: once the bar reaches it, your next spell can be queued. It is subtle by default, and you can pick a brighter colour or turn it off.
 - Can replace the game's own player cast bar.
 
 ![A cast in progress with the mana bar above and the swing timer below](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/01-cast-and-swing.png)
 
 
 **Swing timer**
-- A thin bar under the cast bar that fills up to your next auto attack.
+- A thin bar attached to the cast bar that fills up to your next auto attack. It sits above the cast bar, directly under the resource bar, or below the cast bar if you prefer.
 - One bar covers melee, wands, bows and guns, and changes colour to tell you which: green for melee, blue for ranged.
 - Dual wielding adds a second bar in orange for the off-hand, on its own timer. It appears by itself the first time your off-hand weapon swings.
 - Turns red when your target is out of reach, including a target that is too close for a bow or gun.
@@ -40,8 +41,8 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 ![The swing bar turned red with the target out of reach](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/04-out-of-range.png)
 
 
-**Resource bar** (optional)
-- Mana, rage or energy above the cast bar.
+**Resource bar**
+- Mana, rage or energy on top of the block. It can be turned off.
 - Optional text: current amount, maximum and percentage.
 
 **Combo points**

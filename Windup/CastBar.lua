@@ -40,6 +40,71 @@ local timeText = bar:CreateFontString(nil, "OVERLAY")
 nameText:SetWordWrap(false)
 timeText:SetWordWrap(false)
 
+-- The spell queue window: a spell pressed in the last stretch of a cast (the SpellQueueWindow
+-- setting, 400ms by default) is queued and goes off the moment the cast ends. That stretch of the
+-- bar is marked, so it shows when the next spell can be pressed. A channel drains towards the
+-- left, so its zone is at the left end.
+--
+-- The band is the bar's dark background at a different opacity: the background stops where the
+-- band starts, and the band fills the rest. The fill is drawn over both.
+--
+-- (Quartz marks latency here instead, but Forever starts the bar the instant the key is pressed,
+-- so there is no delay to show: measured as 0 on a 150ms connection.)
+local queueZone = bar:CreateTexture(nil, "BACKGROUND")
+queueZone:Hide()
+
+-- The band's colours, by the queueColor setting. DARK is the default: the background is black at
+-- 0.65, so a darker stretch of it is easy to miss unless you look for it. The others are for
+-- players who want the band to stand out. CLASS is looked up from the player's class.
+local QUEUE_COLORS = {
+  DARK = { 0, 0, 0 },
+  GOLD = COLOR_CAST,
+  RED = { 0.9, 0.1, 0.1 },
+  WHITE = { 1, 1, 1 },
+  GREEN = { 0.3, 0.9, 0.4 },
+  BLUE = { 0.3, 0.7, 1.0 },
+}
+local QUEUE_DARK_ALPHA = 0.9
+-- a colour is dimmed and nearly solid, which looks like that colour laid over the dark background
+local QUEUE_TINT, QUEUE_TINT_ALPHA = 0.7, 0.86
+
+-- The band's colour for a queueColor choice (the one in use when none is given).
+local function QueueColor(choice)
+  choice = choice or W.db.queueColor
+  local color = QUEUE_COLORS[choice]
+  if choice == "CLASS" then
+    local _, class = UnitClass("player")
+    color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if color then
+      return color.r * QUEUE_TINT, color.g * QUEUE_TINT, color.b * QUEUE_TINT, QUEUE_TINT_ALPHA
+    end
+  elseif color and choice ~= "DARK" then
+    return color[1] * QUEUE_TINT, color[2] * QUEUE_TINT, color[3] * QUEUE_TINT, QUEUE_TINT_ALPHA
+  end
+  return 0, 0, 0, QUEUE_DARK_ALPHA
+end
+W.QueueColor = QueueColor -- the options show a sample of each choice
+
+-- No band: the background covers the whole bar again.
+local function HideQueue()
+  queueZone:Hide()
+  bar.backing:ClearAllPoints()
+  bar.backing:SetPoint("TOPLEFT", -1, 1)
+  bar.backing:SetPoint("BOTTOMRIGHT", 1, -1)
+end
+
+local barWidth = 0
+
+-- The queue window in seconds, or nil when the game doesn't say.
+local function QueueWindow()
+  local get = (C_CVar and C_CVar.GetCVar) or GetCVar
+  if not get then return nil end
+  local ok, value = pcall(get, "SpellQueueWindow")
+  value = ok and not IsSecret(value) and tonumber(value) or nil
+  if not value or value <= 0 then return nil end
+  return value / 1000
+end
+
 -- What the bar is doing now.
 local state = {
   active = false,   -- a cast or channel is running
@@ -63,6 +128,35 @@ local function TimeString(shown, total)
     return ("%.1f"):format(left < 0 and 0 or left)
   end
   return ("%.1f / %.1f"):format(shown, total)
+end
+
+-- Marks the queue window on a cast `total` seconds long.
+local function ShowQueue(total, channel)
+  local seconds = W.db.showQueue and QueueWindow()
+  if not seconds or total <= 0 then
+    HideQueue()
+    return
+  end
+  local share = seconds / total
+  if share > 1 then share = 1 end
+  local width = math.max(1, barWidth * share)
+  local backing = bar.backing
+  queueZone:ClearAllPoints()
+  backing:ClearAllPoints()
+  -- both reach one pixel past the bar, as the background always has
+  if channel then
+    queueZone:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
+    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", width, -1)
+    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", width, 1)
+    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
+  else
+    queueZone:SetPoint("TOPLEFT", bar, "TOPRIGHT", -width, 1)
+    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
+    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
+    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -width, -1)
+  end
+  queueZone:SetColorTexture(QueueColor())
+  queueZone:Show()
 end
 
 -- A usable icon: a file ID above zero or a path. Nil for anything else.
@@ -135,6 +229,7 @@ local function ReadTimes()
     state.timed = true
     state.start, state.finish = startMS / 1000, endMS / 1000
     bar:SetMinMaxValues(0, state.finish - state.start)
+    ShowQueue(state.finish - state.start, state.channel)
   else
     -- hidden times: let the client animate the bar itself
     state.timed = false
@@ -145,6 +240,7 @@ local function ReadTimes()
     end
     timeText:SetText("")
     spark:Hide()
+    HideQueue()
   end
   return true
 end
@@ -158,6 +254,7 @@ local function ShowSample()
   icon:SetTexture(136048) -- Lightning Bolt
   nameText:SetText("Spell name")
   timeText:SetText(TimeString(1.2, 2))
+  ShowQueue(2, false)
   spark:Show()
   spark:SetPoint("CENTER", bar, "LEFT", bar:GetWidth() * 0.6, 0)
   cast:SetAlpha(1)
@@ -182,6 +279,7 @@ local function Finish(how)
   if not state.active then return end
   state.active = false
   spark:Hide()
+  HideQueue()
   local now = GetTime()
   if how == "interrupted" then
     SetColor(COLOR_FAIL)
@@ -331,7 +429,9 @@ W.AddLayout(function()
   -- the time goes where asked; the name takes the other side
   nameText:ClearAllPoints()
   timeText:ClearAllPoints()
-  local barWidth = db.width - (db.showIcon and (height + 2) or 0)
+  barWidth = db.width - (db.showIcon and (height + 2) or 0)
+  if not db.showQueue then HideQueue() end
+  queueZone:SetColorTexture(QueueColor())
   if db.timePosition == "LEFT" then
     timeText:SetPoint("LEFT", bar, "LEFT", 4, 0)
     timeText:SetJustifyH("LEFT")

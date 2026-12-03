@@ -102,11 +102,65 @@ end
 canvas:HookScript("OnHide", CloseMenus)
 
 local ROW = 20
-local function AttachDropdown(button, GetItems, GetCurrent, OnPick)
+
+-- A small sample of a colour, for dropdowns that choose one. Drawn over black, as the bars are.
+local function Swatch(parent)
+  local swatch = CreateFrame("Frame", nil, parent)
+  swatch:SetSize(26, 10)
+  local edge = swatch:CreateTexture(nil, "BACKGROUND")
+  edge:SetColorTexture(0.5, 0.5, 0.5, 1)
+  edge:SetPoint("TOPLEFT", -1, 1)
+  edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  local under = swatch:CreateTexture(nil, "BORDER")
+  under:SetColorTexture(0, 0, 0, 1)
+  under:SetAllPoints()
+  local fill = swatch:CreateTexture(nil, "ARTWORK")
+  fill:SetAllPoints()
+  -- Set(r, g, b, a) shows the colour; Set() hides the sample
+  function swatch:Set(r, g, b, a)
+    if r then fill:SetColorTexture(r, g, b, a or 1) end
+    self:SetShown(r ~= nil)
+  end
+  swatch:Hide()
+  return swatch
+end
+
+-- The closed dropdown: a flat dark box with a thin edge, the current choice on the left and an
+-- arrow on the right. The edge turns gold under the mouse.
+local function DropdownButton(width)
+  local button = CreateFrame("Button", nil, panel)
+  button:SetSize(width, 22)
+  local edge = button:CreateTexture(nil, "BACKGROUND")
+  edge:SetColorTexture(0.4, 0.4, 0.4, 1)
+  edge:SetAllPoints()
+  local backing = button:CreateTexture(nil, "BORDER")
+  backing:SetColorTexture(0.06, 0.06, 0.06, 1)
+  backing:SetPoint("TOPLEFT", 1, -1)
+  backing:SetPoint("BOTTOMRIGHT", -1, 1)
   local arrow = button:CreateTexture(nil, "OVERLAY")
-  arrow:SetTexture("Interface\Buttons\Arrow-Down-Up")
+  arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
   arrow:SetSize(14, 14)
   arrow:SetPoint("RIGHT", button, "RIGHT", -6, -3)
+  local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  label:SetPoint("LEFT", 8, 0)
+  label:SetPoint("RIGHT", arrow, "LEFT", -4, 3)
+  label:SetJustifyH("LEFT")
+  label:SetWordWrap(false)
+  function button:SetText(text) label:SetText(text) end
+  button.swatch = Swatch(button)
+  button.swatch:SetPoint("RIGHT", arrow, "LEFT", -6, 3)
+  button:SetScript("OnEnter", function() edge:SetColorTexture(1, 0.82, 0, 0.8) end)
+  button:SetScript("OnLeave", function() edge:SetColorTexture(0.4, 0.4, 0.4, 1) end)
+  return button
+end
+
+-- An ordinary button in the same flat style (shared with the unlock notice, so it lives in Root).
+local function FlatButton(width)
+  return W.FlatButton(panel, width)
+end
+
+-- GetSwatch(value), if given, returns the colour to show beside each row.
+local function AttachDropdown(button, GetItems, GetCurrent, OnPick, GetSwatch)
 
   local menu = CreateFrame("Frame", nil, button)
   menu:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -145,6 +199,8 @@ local function AttachDropdown(button, GetItems, GetCurrent, OnPick)
     row.label:SetPoint("RIGHT", -8, 0)
     row.label:SetJustifyH("LEFT")
     row.label:SetWordWrap(false)
+    row.swatch = Swatch(row)
+    row.swatch:SetPoint("RIGHT", -8, 0)
     row:SetScript("OnClick", function(self)
       menu:Hide()
       OnPick(self.value)
@@ -164,6 +220,7 @@ local function AttachDropdown(button, GetItems, GetCurrent, OnPick)
       local row = Row(i)
       row.value = item[1]
       row.label:SetText(item[1] == current and ("|cffffd100" .. item[2] .. "|r") or item[2])
+      if GetSwatch then row.swatch:Set(GetSwatch(item[1])) else row.swatch:Set() end
       row:Show()
     end
     for i = #items + 1, #rows do rows[i]:Hide() end
@@ -173,16 +230,17 @@ local function AttachDropdown(button, GetItems, GetCurrent, OnPick)
 end
 
 -- A dropdown for a short list of choices: { { value, label }, ... }.
-local function Choice(key, label, choices)
+-- GetSwatch(value), if given, returns a colour to show beside each choice.
+local function Choice(key, label, choices, GetSwatch)
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
   title:SetText(label)
 
-  local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  button:SetSize(180, 22)
+  local button = DropdownButton(180)
   button:SetPoint("TOPLEFT", 200, y + 4)
 
   local function Show()
+    if GetSwatch then button.swatch:Set(GetSwatch(W.db[key])) end
     for _, choice in ipairs(choices) do
       if choice[1] == W.db[key] then
         button:SetText(choice[2])
@@ -197,7 +255,7 @@ local function Choice(key, label, choices)
     function(value)
       W.Set(key, value)
       Show()
-    end)
+    end, GetSwatch)
   refreshers[#refreshers + 1] = Show
   Gap(30)
 end
@@ -215,8 +273,7 @@ do
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
   title:SetText("This character uses")
-  local pick = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  pick:SetSize(240, 22)
+  local pick = DropdownButton(240)
   pick:SetPoint("TOPLEFT", 200, y + 4)
   Gap(32)
 
@@ -232,11 +289,11 @@ do
       Refresh()
     end)
 
-  local create = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  local create = FlatButton(240)
   create:SetSize(240, 22)
   create:SetPoint("TOPLEFT", 20, y)
   create:SetText("New profile for this character")
-  local delete = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+  local delete = FlatButton(160)
   delete:SetSize(160, 22)
   delete:SetPoint("LEFT", create, "RIGHT", 8, 0)
   delete:SetText("Delete this profile")
@@ -292,6 +349,12 @@ Choice("timePosition", "Cast time position", {
 Choice("timeFormat", "Cast time format", {
   { "BOTH", "1.2 / 2.0" }, { "REMAINING", "Time left (0.8)" },
 })
+Checkbox("showQueue", "Mark the spell queue window",
+  "A band at the end of the cast bar. A spell pressed once the bar is inside it is queued and goes off the moment the cast ends. Its length is the game's spell queue setting, 400ms by default.")
+Choice("queueColor", "Queue marker colour", {
+  { "DARK", "Dark (subtle)" }, { "CLASS", "Class colour" }, { "GOLD", "Gold" }, { "RED", "Red" },
+  { "WHITE", "White" }, { "GREEN", "Green" }, { "BLUE", "Blue" },
+}, function(value) return W.QueueColor(value) end)
 Checkbox("hideBlizzard", "Hide the game's own cast bar",
   "Turning this off takes effect after a /reload.")
 
@@ -322,8 +385,7 @@ Checkbox("showCombo", "Show combo points above the bars",
 Slider("comboHeight", "Combo point height", 2, 16)
 
 Gap(8)
-local reset = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-reset:SetSize(160, 22)
+local reset = FlatButton(200)
 reset:SetPoint("TOPLEFT", 20, y)
 reset:SetSize(200, 22)
 reset:SetText("Reset this profile to defaults")

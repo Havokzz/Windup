@@ -10,6 +10,53 @@ root:SetMovable(true)
 root:SetClampedToScreen(true)
 W.root = root
 
+-- A flat dark button with a thin edge and centred text: gold under the mouse, greyed out while
+-- disabled. Used on the unlock notice and the options page.
+function W.FlatButton(parent, width)
+  local button = CreateFrame("Button", nil, parent)
+  button:SetSize(width, 22)
+  local edge = button:CreateTexture(nil, "BACKGROUND")
+  edge:SetAllPoints()
+  local backing = button:CreateTexture(nil, "BORDER")
+  backing:SetColorTexture(0.06, 0.06, 0.06, 1)
+  backing:SetPoint("TOPLEFT", 1, -1)
+  backing:SetPoint("BOTTOMRIGHT", -1, 1)
+  local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  label:SetPoint("CENTER", 0, 0)
+  label:SetWordWrap(false)
+  function button:SetText(text) label:SetText(text) end
+
+  -- Whether the mouse is on the button, kept from the enter and leave events themselves. (Asking
+  -- the button as the mouse arrives can still answer "no" at its very edge, and then the
+  -- highlight only came on later.)
+  local hovered = false
+  local function Look()
+    if not button:IsEnabled() then
+      edge:SetColorTexture(0.25, 0.25, 0.25, 1)
+      label:SetTextColor(0.5, 0.5, 0.5)
+    elseif hovered then
+      edge:SetColorTexture(1, 0.82, 0, 0.8)
+      label:SetTextColor(1, 0.82, 0)
+    else
+      edge:SetColorTexture(0.4, 0.4, 0.4, 1)
+      label:SetTextColor(1, 1, 1)
+    end
+  end
+  button:SetScript("OnEnter", function() hovered = true Look() end)
+  button:SetScript("OnLeave", function() hovered = false Look() end)
+  button:SetScript("OnHide", function() hovered = false end)
+  button:SetScript("OnEnable", Look)
+  button:SetScript("OnDisable", Look)
+  button:SetScript("OnShow", Look)
+  -- the text dips while the button is held down
+  button:SetScript("OnMouseDown", function()
+    if button:IsEnabled() then label:SetPoint("CENTER", 1, -1) end
+  end)
+  button:SetScript("OnMouseUp", function() label:SetPoint("CENTER", 0, 0) end)
+  Look()
+  return button
+end
+
 -- Shown only while unlocked: a notice above the block with a Lock button and a shortcut to the
 -- options, and an outline around the cast bar so it reads as "being edited".
 local notice = CreateFrame("Frame", nil, root)
@@ -25,7 +72,7 @@ hint:SetPoint("TOP", 0, -5)
 hint:SetText("|cffffd100Windup is unlocked.|r Drag to move, then lock it.")
 hint:SetWordWrap(false)
 
-local lock = CreateFrame("Button", nil, notice, "UIPanelButtonTemplate")
+local lock = W.FlatButton(notice, 90)
 lock:SetSize(90, 20)
 lock:SetPoint("BOTTOMRIGHT", notice, "BOTTOM", -3, 4)
 lock:SetText("Lock")
@@ -34,7 +81,7 @@ lock:SetScript("OnClick", function()
   W.Print("locked. /windup unlock to move the bars again.")
 end)
 
-local options = CreateFrame("Button", nil, notice, "UIPanelButtonTemplate")
+local options = W.FlatButton(notice, 90)
 options:SetSize(90, 20)
 options:SetPoint("BOTTOMLEFT", notice, "BOTTOM", 3, 4)
 options:SetText("Options")
