@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Resource bar: while you cast, the part of the bar the spell will use up is lightened. It can be turned off in the options.
+
 ## 1.2.0
 
 - Spell queue marker: a band at the end of the cast bar shows when your next spell can be queued. It is subtle by default. Pick a brighter colour or turn it off in the options.

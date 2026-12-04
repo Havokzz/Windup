@@ -15,8 +15,27 @@ local MIN_TEXT_HEIGHT = 11 -- the bar is at least this tall while it carries tex
 local bar = W.NewBar(root)
 bar:Hide()
 
-local amountText = bar:CreateFontString(nil, "OVERLAY")
-local percentText = bar:CreateFontString(nil, "OVERLAY")
+-- The cost of the spell being cast, as the game's own player frame shows it: the stretch of the
+-- bar that the cast will use up is lightened. It is a second status bar the same width as the
+-- resource bar, filling leftwards from the end of the resource bar's fill. Its range is the
+-- maximum and its value is the cost, so the game sizes it and the current amount (a hidden
+-- value) is never read.
+local COST_COLOR = { 1, 1, 1, 0.45 }
+
+local costBar = CreateFrame("StatusBar", nil, bar)
+costBar:SetStatusBarTexture(W.TEXTURE)
+costBar:SetStatusBarColor(COST_COLOR[1], COST_COLOR[2], COST_COLOR[3], COST_COLOR[4])
+costBar:SetReverseFill(true)
+costBar:SetFrameLevel(bar:GetFrameLevel() + 1)
+costBar:Hide()
+
+-- the text sits on its own layer, above the cost overlay
+local textFrame = CreateFrame("Frame", nil, bar)
+textFrame:SetAllPoints(bar)
+textFrame:SetFrameLevel(bar:GetFrameLevel() + 2)
+
+local amountText = textFrame:CreateFontString(nil, "OVERLAY")
+local percentText = textFrame:CreateFontString(nil, "OVERLAY")
 amountText:SetWordWrap(false)
 percentText:SetWordWrap(false)
 amountText:SetPoint("CENTER", bar, "CENTER", 0, 0)
@@ -122,6 +141,67 @@ local function UpdateAll()
   end
 end
 
+-- Cost of the cast in progress -------------------------------------------------------------------
+
+-- What the running cast will use. It may be a hidden value, which can't even be compared with
+-- nil, so whether there is one is kept separately.
+local cost, hasCost = nil, false
+
+-- Whether a spell costs any of the resource the bar is showing, and how much.
+local function SpellCost(spellID)
+  if not (C_Spell and C_Spell.GetSpellPowerCost) then return false end
+  if not W.IsSecret(spellID) and spellID == nil then return false end
+  local ok, costs = pcall(C_Spell.GetSpellPowerCost, spellID)
+  if not ok or W.IsSecret(costs) or type(costs) ~= "table" then return false end
+  local kind = W.Num(UnitPowerType("player"))
+  for _, entry in ipairs(costs) do
+    if not W.IsSecret(entry) and type(entry) == "table" then
+      local entryKind = W.Num(entry.type)
+      if not kind or not entryKind or entryKind == kind then
+        local amount = entry.cost
+        if W.IsSecret(amount) then return true, amount end
+        if type(amount) == "number" and amount > 0 then return true, amount end
+      end
+    end
+  end
+  return false
+end
+
+local function UpdateCost()
+  if not bar:IsShown() or not W.db.resourceCost then
+    costBar:Hide()
+  elseif preview then
+    costBar:SetMinMaxValues(0, 1)
+    costBar:SetValue(0.15)
+    costBar:Show()
+  elseif hasCost then
+    costBar:SetMinMaxValues(0, UnitPowerMax("player"))
+    costBar:SetValue(cost)
+    costBar:Show()
+  else
+    costBar:Hide()
+  end
+end
+
+W.OnEvent("UNIT_SPELLCAST_START", function(_, _, spellID)
+  if not W.IsSecret(spellID) and spellID == nil then
+    spellID = select(9, UnitCastingInfo("player"))
+  end
+  hasCost, cost = SpellCost(spellID)
+  UpdateCost()
+end, true)
+
+-- A stop ends every cast, finished or not. (A failed attempt at a second spell mid-cast does
+-- not, so that event is left alone.)
+local function ClearCost()
+  cost, hasCost = nil, false
+  UpdateCost()
+end
+W.OnEvent("UNIT_SPELLCAST_STOP", ClearCost, true)
+W.OnEvent("UNIT_SPELLCAST_INTERRUPTED", ClearCost, true)
+W.OnEvent("PLAYER_ENTERING_WORLD", ClearCost)
+W.OnEvent("UNIT_MAXPOWER", UpdateCost, true)
+
 local function OnPower()
   if bar:IsShown() and not preview then UpdateValue() end
 end
@@ -144,10 +224,18 @@ W.AddLayout(function()
   amountText:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE")
   percentText:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE")
   bar:SetShown(db.showResource)
+  -- the cost overlay ends where the fill ends
+  local fill = bar:GetStatusBarTexture()
+  costBar:ClearAllPoints()
+  costBar:SetPoint("TOPRIGHT", fill, "TOPRIGHT", 0, 0)
+  costBar:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 0, 0)
+  costBar:SetWidth(db.width)
   UpdateAll()
+  UpdateCost()
 end)
 
 W.AddPreview(function(on)
   preview = on
   UpdateAll()
+  UpdateCost()
 end)

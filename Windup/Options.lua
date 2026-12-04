@@ -379,6 +379,9 @@ Checkbox("resourceMax", "Show the maximum",
 Checkbox("resourcePercent", "Show the percentage",
   "On the right of the bar. The bar is drawn at least 11 px tall while it shows any text.")
 
+Checkbox("resourceCost", "Show what the spell you're casting will cost",
+  "The part of the bar the cast will use up is lightened until it finishes.")
+
 Header("Combo points")
 Checkbox("showCombo", "Show combo points above the bars",
   "Only appears on a rogue, or a druid in cat form.")

@@ -18,6 +18,7 @@ W.defaults = {
   resourceCurrent = false, -- text on the resource bar: the current amount,
   resourceMax = false,     -- the maximum,
   resourcePercent = false, -- and a percentage on the right
+  resourceCost = true,     -- lighten the part of the bar the spell being cast will use
   showCombo = true,       -- combo point pips on top (only appears for rogues and cat-form druids)
   comboHeight = 6,
   swingVisibility ="COMBAT", -- ALWAYS, COMBAT or SWINGING

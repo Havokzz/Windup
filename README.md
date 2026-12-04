@@ -43,6 +43,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 
 **Resource bar**
 - Mana, rage or energy on top of the block. It can be turned off.
+- While you cast, the part of the bar the spell will use up is lightened, so you can see its cost before it lands.
 - Optional text: current amount, maximum and percentage.
 
 **Combo points**
