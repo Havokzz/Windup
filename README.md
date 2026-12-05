@@ -60,6 +60,10 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - Pick a look for the bars under Appearance in the options: Classic, Flat, Class colour, EllesmereUI style or DaylightUI style.
 - The EllesmereUI and DaylightUI skins match those UI packs, and use their fonts if you have them installed.
 
+![The DaylightUI skin: gradient fills, a framed cast bar and a slanted end](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/11-skin-daylightui.png)
+
+![The EllesmereUI skin: flat gold bars and clean text](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/12-skin-ellesmereui.png)
+
 
 ## Who it is for
 
