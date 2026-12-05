@@ -46,10 +46,19 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - While you cast, the part of the bar the spell will use up is lightened, so you can see its cost before it lands.
 - Optional text: current amount, maximum and percentage.
 
+**Health bar** (optional)
+- Your own health above the resource bar. Off by default.
+- Optional text: current and maximum health, and a percentage.
+
 **Combo points**
 - A row of pips on top for rogues and cat-form druids. The last point is red, so a full set stands out.
 
 ![A rogue with four combo points, energy, and main-hand and off-hand swing bars](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/05-rogue-dual-wield.png)
+
+
+**Skins**
+- Pick a look for the bars under Appearance in the options: Classic, Flat, Class colour, EllesmereUI style or DaylightUI style.
+- The EllesmereUI and DaylightUI skins match those UI packs, and use their fonts if you have them installed.
 
 
 ## Who it is for

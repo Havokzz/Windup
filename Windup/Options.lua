@@ -336,6 +336,9 @@ Checkbox("locked", "Lock the bars",
   "Unlocked, the bars show a sample and can be dragged. Lock them when they're in place.")
 Checkbox("showMinimap", "Show the minimap button")
 
+Header("Appearance")
+Choice("skin", "Skin", W.SKIN_CHOICES)
+
 Header("Size")
 Slider("width", "Width", 100, 600)
 Slider("castHeight", "Cast bar height", 10, 48)
@@ -381,6 +384,14 @@ Checkbox("resourcePercent", "Show the percentage",
 
 Checkbox("resourceCost", "Show what the spell you're casting will cost",
   "The part of the bar the cast will use up is lightened until it finishes.")
+
+Header("Health bar")
+Checkbox("showHealth", "Show your health above the resource bar")
+Slider("healthHeight", "Health bar height", 2, 24)
+Checkbox("healthCurrent", "Show the amount",
+  "Current and maximum health, as 540 / 600.")
+Checkbox("healthPercent", "Show the percentage",
+  "On the right of the bar. The bar is drawn at least 11 px tall while it shows any text.")
 
 Header("Combo points")
 Checkbox("showCombo", "Show combo points above the bars",

@@ -58,7 +58,7 @@ queueZone:Hide()
 -- players who want the band to stand out. CLASS is looked up from the player's class.
 local QUEUE_COLORS = {
   DARK = { 0, 0, 0 },
-  GOLD = COLOR_CAST,
+  GOLD = { 1.0, 0.7, 0.0 },
   RED = { 0.9, 0.1, 0.1 },
   WHITE = { 1, 1, 1 },
   GREEN = { 0.3, 0.9, 0.4 },
@@ -85,12 +85,123 @@ local function QueueColor(choice)
 end
 W.QueueColor = QueueColor -- the options show a sample of each choice
 
+-- Slanted ends (a skin's `slant`) ----------------------------------------------------------------
+--
+-- The bar becomes a parallelogram leaning like "/": its top edge starts `slantCut` pixels in from
+-- the left, its bottom edge stops that far short of the right. The background and the queue band
+-- are plain images, so their corners are simply moved. The fill is redrawn by the game as a cast
+-- runs and loses moved corners, so it is cut to shape by two masks instead, one over each end.
+local slantCut = 0
+local edge = 1 -- how far the background reaches past the bar: a hairline, or 0 inside a skin's frame
+local slantLeft = false -- whether the left end leans too (a skin's `slantLeft`); the right always does
+
+-- Moves a plain image's corners. Corner 1 is the upper left, 2 the lower left, 4 the lower right.
+-- The piece at the bar's left end leans in from its top; any piece after it leans its bottom
+-- back to meet the one before. Every piece's right edge leans the same way.
+local function Shape(texture, leftmost)
+  if not texture.SetVertexOffset then return end
+  local cut = slantCut
+  pcall(texture.SetVertexOffset, texture, 1, (leftmost and slantLeft) and cut or 0, 0)
+  pcall(texture.SetVertexOffset, texture, 2, leftmost and 0 or -cut, 0)
+  pcall(texture.SetVertexOffset, texture, 4, -cut, 0)
+end
+
+local MASK_LEFT = "Interface\\AddOns\\Windup\\Media\\slant-left"
+local MASK_RIGHT = "Interface\\AddOns\\Windup\\Media\\slant-right"
+local maskLeft, maskRight
+local masked = nil -- the fill texture wearing the masks now
+
+local function MaskFill()
+  local fill = bar:GetStatusBarTexture()
+  local cut = slantCut
+  if cut > 0 and fill and fill.AddMaskTexture and bar.CreateMaskTexture then
+    if not maskLeft then
+      maskLeft = bar:CreateMaskTexture()
+      maskLeft:SetTexture(MASK_LEFT, "CLAMP", "CLAMP")
+      maskRight = bar:CreateMaskTexture()
+      maskRight:SetTexture(MASK_RIGHT, "CLAMP", "CLAMP")
+    end
+    maskLeft:ClearAllPoints()
+    maskLeft:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
+    maskLeft:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
+    maskLeft:SetWidth(cut)
+    -- on the fill's own right edge, so its leading edge leans as it moves and lands flush with
+    -- the bar's leaning end when the cast completes
+    maskRight:ClearAllPoints()
+    maskRight:SetPoint("TOPRIGHT", fill, "TOPRIGHT", 0, 0)
+    maskRight:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 0, 0)
+    maskRight:SetWidth(cut)
+    if masked then
+      masked:RemoveMaskTexture(maskLeft)
+      masked:RemoveMaskTexture(maskRight)
+    end
+    if slantLeft then fill:AddMaskTexture(maskLeft) end
+    fill:AddMaskTexture(maskRight)
+    masked = fill
+  elseif masked then
+    masked:RemoveMaskTexture(maskLeft)
+    masked:RemoveMaskTexture(maskRight)
+    masked = nil
+  end
+end
+
+-- Frame (a skin's `frame`) --------------------------------------------------------------------------
+--
+-- A solid dark border round the bar with a soft shadow under it. The border is two overlapping
+-- rectangles, one a pixel wider and one a pixel taller, which leaves each outer corner a pixel
+-- short: at this size that reads as a rounded corner. The shadow is two fainter, larger
+-- rectangles dropped a pixel. All four sit behind the bar and lean with it.
+local FRAME_COLOR = { 0.024, 0.024, 0.027 }
+local TRACK_COLOR = { 0.07, 0.07, 0.08 } -- the empty part of the bar, a shade up from the border
+
+local function FramePiece(sublevel)
+  local piece = cast:CreateTexture(nil, "BACKGROUND", nil, sublevel)
+  piece:Hide()
+  return piece
+end
+local framePieces = {
+  -- piece, extra width per side, extra height per side, alpha, drop
+  { FramePiece(-8), 2, 2, 0.16, 1 },
+  { FramePiece(-7), 1, 1, 0.28, 1 },
+  { FramePiece(-6), 0, -1, 1, 0 },
+  { FramePiece(-6), -1, 0, 1, 0 },
+}
+
+-- Draws the frame `thick` pixels round a bar `inner` pixels tall, or hides it for 0. `lead` is
+-- how far it reaches past the bar's left end, to take in the icon.
+local function PlaceFrame(thick, inner, lead)
+  for _, part in ipairs(framePieces) do
+    local piece = part[1]
+    if thick > 0 then
+      local wide, tall, alpha, drop = thick + part[2], thick + part[3], part[4], part[5]
+      piece:ClearAllPoints()
+      piece:SetPoint("TOPLEFT", bar, "TOPLEFT", -wide - lead, tall - drop)
+      piece:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", wide, -tall - drop)
+      if alpha < 1 then
+        piece:SetColorTexture(0, 0, 0, alpha)
+      else
+        piece:SetColorTexture(FRAME_COLOR[1], FRAME_COLOR[2], FRAME_COLOR[3], 1)
+      end
+      if piece.SetVertexOffset then
+        -- taller than the bar, so its lean is wider by the same share
+        local cut = slantCut * (inner + 2 * tall) / inner
+        pcall(piece.SetVertexOffset, piece, 1, slantLeft and cut or 0, 0)
+        pcall(piece.SetVertexOffset, piece, 4, -cut, 0)
+      end
+      piece:Show()
+    else
+      piece:Hide()
+    end
+  end
+end
+
 -- No band: the background covers the whole bar again.
 local function HideQueue()
   queueZone:Hide()
   bar.backing:ClearAllPoints()
-  bar.backing:SetPoint("TOPLEFT", -1, 1)
-  bar.backing:SetPoint("BOTTOMRIGHT", 1, -1)
+  bar.backing:SetPoint("TOPLEFT", -edge, edge)
+  bar.backing:SetPoint("BOTTOMRIGHT", edge, -edge)
+  Shape(bar.backing, true)
 end
 
 local barWidth = 0
@@ -145,16 +256,19 @@ local function ShowQueue(total, channel)
   backing:ClearAllPoints()
   -- both reach one pixel past the bar, as the background always has
   if channel then
-    queueZone:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
-    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", width, -1)
-    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", width, 1)
-    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
+    queueZone:SetPoint("TOPLEFT", bar, "TOPLEFT", -edge, edge)
+    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMLEFT", width, -edge)
+    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", width, edge)
+    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", edge, -edge)
   else
-    queueZone:SetPoint("TOPLEFT", bar, "TOPRIGHT", -width, 1)
-    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 1, -1)
-    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", -1, 1)
-    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -width, -1)
+    queueZone:SetPoint("TOPLEFT", bar, "TOPRIGHT", -width, edge)
+    queueZone:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", edge, -edge)
+    backing:SetPoint("TOPLEFT", bar, "TOPLEFT", -edge, edge)
+    backing:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -width, -edge)
   end
+  -- whichever of the two is at the bar's left end
+  Shape(queueZone, channel and true or false)
+  Shape(backing, not channel)
   queueZone:SetColorTexture(QueueColor())
   queueZone:Show()
 end
@@ -399,37 +513,78 @@ W.AddLayout(function()
   local db = W.db
   local height = db.castHeight
 
+  local skin = W.Skin()
+  W.SkinColor(COLOR_CAST, skin.cast)
+  W.SkinColor(COLOR_CHANNEL, skin.channel)
+  iconBacking:SetColorTexture(0, 0, 0, skin.backing)
+  if state.active then SetColor(state.channel and COLOR_CHANNEL or COLOR_CAST) end
+
   -- pushed down by the swing bars when they sit above the cast bar
   local push = W.SwingStackHeight and W.SwingStackHeight() or 0
   cast:ClearAllPoints()
   cast:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -push)
   cast:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, -push)
 
+  -- a skin with a frame: the bar shrinks inside the cast bar's space to make room for it, so
+  -- nothing around the block moves. Too short a bar gets no frame.
+  local thick = skin.frame or 0
+  if height - 2 * thick < 8 then thick = 0 end
+  local inner = height - 2 * thick
+  edge = thick > 0 and 0 or 1
+
+  -- a skin with slanted ends: how many pixels wide the lean is at this height
+  slantCut, slantLeft = 0, skin.slantLeft and true or false
+  if skin.slant and bar.backing.SetVertexOffset and bar.CreateMaskTexture then
+    slantCut = math.floor(inner * skin.slant + 0.5)
+  end
+
   icon:ClearAllPoints()
   bar:ClearAllPoints()
-  if db.showIcon then
+  local gap = skin.iconGap or 2 -- between the icon and the bar, outside a frame
+  local lead = 0 -- the room the icon takes inside a frame
+  if db.showIcon and thick > 0 then
+    -- inside the frame with the bar, as tall as the fill
+    lead = inner + 1
+    icon:SetSize(inner, inner)
+    icon:SetPoint("LEFT", cast, "LEFT", thick, 0)
+    icon:Show()
+    iconBacking:Hide()
+    bar:SetPoint("TOPLEFT", cast, "TOPLEFT", thick + lead, -thick)
+  elseif db.showIcon then
     icon:SetSize(height, height)
     icon:SetPoint("LEFT", cast, "LEFT", 0, 0)
     icon:Show()
     iconBacking:Show()
-    bar:SetPoint("TOPLEFT", cast, "TOPLEFT", height + 2, 0)
+    bar:SetPoint("TOPLEFT", cast, "TOPLEFT", height + gap, 0)
   else
     icon:Hide()
     iconBacking:Hide()
-    bar:SetPoint("TOPLEFT", cast, "TOPLEFT", 0, 0)
+    bar:SetPoint("TOPLEFT", cast, "TOPLEFT", thick, -thick)
   end
-  bar:SetPoint("BOTTOMRIGHT", cast, "BOTTOMRIGHT", 0, 0)
+  bar:SetPoint("BOTTOMRIGHT", cast, "BOTTOMRIGHT", -thick, thick)
+  PlaceFrame(thick, inner, lead)
+  if thick > 0 then
+    bar.backing:SetColorTexture(TRACK_COLOR[1], TRACK_COLOR[2], TRACK_COLOR[3], 1)
+  end
+  spark:SetAlpha(skin.spark == false and 0 or 1)
+  MaskFill()
+  -- the background and band take their shape from whichever band is showing
+  if queueZone:IsShown() and state.active and state.timed then
+    ShowQueue(state.finish - state.start, state.channel)
+  else
+    HideQueue()
+  end
 
   spark:SetSize(16, height * 2.2)
 
   local fontSize = math.max(8, math.floor(height * 0.55 + 0.5))
-  nameText:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE")
-  timeText:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE")
+  W.SetFont(nameText, fontSize)
+  W.SetFont(timeText, fontSize)
 
   -- the time goes where asked; the name takes the other side
   nameText:ClearAllPoints()
   timeText:ClearAllPoints()
-  barWidth = db.width - (db.showIcon and (height + 2) or 0)
+  barWidth = db.width - (db.showIcon and (thick > 0 and lead or height + gap) or 0) - 2 * thick
   if not db.showQueue then HideQueue() end
   queueZone:SetColorTexture(QueueColor())
   if db.timePosition == "LEFT" then

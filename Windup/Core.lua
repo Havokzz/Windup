@@ -19,6 +19,10 @@ W.defaults = {
   resourceMax = false,     -- the maximum,
   resourcePercent = false, -- and a percentage on the right
   resourceCost = true,     -- lighten the part of the bar the spell being cast will use
+  showHealth = false,      -- a health bar above the resource bar
+  healthHeight = 6,
+  healthCurrent = false,   -- text on it: current and maximum health,
+  healthPercent = false,   -- and a percentage on the right
   showCombo = true,       -- combo point pips on top (only appears for rogues and cat-form druids)
   comboHeight = 6,
   swingVisibility ="COMBAT", -- ALWAYS, COMBAT or SWINGING
@@ -27,11 +31,152 @@ W.defaults = {
   hideBlizzard = true,   -- hide the game's own player cast bar
   showMinimap = true,     -- the minimap button
   minimapAngle = 215,     -- where it sits on the minimap's edge, in degrees
+  skin = "CLASSIC",       -- the bars' look: see W.skins
   locked = false,
   point = { "CENTER", "CENTER", 0, -180 },
 }
 
 W.TEXTURE = "Interface\\TargetingFrame\\UI-StatusBar"
+
+-- Skins ---------------------------------------------------------------------------------------------
+--
+-- A skin is a whole look: the bars' texture, how solid the dark background is, and the colours
+-- that aren't fixed by meaning. (Red for out of range or a failed cast, and the resource and
+-- combo point colours, are the same in every skin.) The player picks one by name; there are no
+-- separate texture or colour settings. A colour of "CLASS" means the character's class colour.
+local GLOSSY = W.TEXTURE
+local FLAT = "Interface\\Buttons\\WHITE8X8"
+
+local CAST, CHANNEL = { 1.0, 0.7, 0.0 }, { 0.3, 0.75, 0.3 }
+local MELEE, RANGED, OFF = { 0.35, 0.85, 0.4 }, { 0.2, 0.65, 1.0 }, { 1.0, 0.6, 0.15 }
+
+-- Whether an add-on is in the AddOns folder, switched on or not. Its fonts and textures can be
+-- used from there either way, which is how a skin borrows a UI pack's look without Windup
+-- carrying any of that pack's files.
+local function Installed(name)
+  local api = C_AddOns
+  if not api then return false end
+  if api.DoesAddOnExist then
+    local ok, exists = pcall(api.DoesAddOnExist, name)
+    if ok then return exists and true or false end
+  end
+  if api.GetAddOnInfo then
+    local ok, found, _, _, _, reason = pcall(api.GetAddOnInfo, name)
+    return ok and found ~= nil and reason ~= "MISSING"
+  end
+  return false
+end
+
+-- EllesmereUI's font: the one the player picked there when it is running, its default when it
+-- is only installed, nil without it.
+local ELLESMERE_FONT = "Interface\\AddOns\\EllesmereUI\\media\\fonts\\EUI Highway.ttf"
+local function EllesmereFont()
+  local theirs = _G.EllesmereUI
+  if type(theirs) == "table" and type(theirs.GetFontPath) == "function" then
+    local ok, file = pcall(theirs.GetFontPath)
+    if ok and type(file) == "string" and file ~= "" then return file end
+  end
+  return Installed("EllesmereUI") and ELLESMERE_FONT or nil
+end
+
+-- DaylightUI's font and bar fill, the same way.
+local DAYLIGHT_FONT = "Interface\\AddOns\\DaylightUI\\Media\\fonts\\ExpresswayFree.ttf"
+local DAYLIGHT_FILL = "Interface\\AddOns\\DaylightUI\\Media\\bar-plain.tga"
+local function DaylightFont()
+  local theirs = _G.DaylightUI
+  local style = type(theirs) == "table" and theirs.Style
+  if type(style) == "table" and type(style.FONT) == "string" and style.FONT ~= "" then return style.FONT end
+  return Installed("DaylightUI") and DAYLIGHT_FONT or nil
+end
+local function DaylightFill()
+  return Installed("DaylightUI") and DAYLIGHT_FILL or FLAT
+end
+
+W.skins = {
+  CLASSIC = { texture = GLOSSY, backing = 0.65,
+    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF },
+  FLAT = { texture = FLAT, backing = 0.75,
+    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF },
+  CLASS = { texture = FLAT, backing = 0.75,
+    cast = "CLASS", channel = "CLASS", melee = MELEE, ranged = RANGED, off = OFF },
+  -- EllesmereUI's own defaults for its cast bar and swing timer (flat fill, 70% black behind it,
+  -- these colours, channels in the cast colour, text with a drop shadow), and its font when it
+  -- is installed. `iconGap = 1` puts the icon against the bar with one dark line between them,
+  -- as its cast bar has. (Checked against its settings and gallery pictures.)
+  ELLESMERE = { texture = FLAT, backing = 0.7, font = EllesmereFont, textShadow = true, iconGap = 1,
+    cast = { 0.898, 0.729, 0.267 }, channel = { 0.898, 0.729, 0.267 },
+    melee = { 0.898, 0.702, 0.267 }, ranged = { 0.267, 0.729, 0.898 }, off = { 0.898, 0.451, 0.267 } },
+  -- DaylightUI's defaults: every fill runs from a deep shade to a light one (these are the light
+  -- ends of its cast and swing colour pairs; `gradient` is how deep the other end goes), with its
+  -- font and bar fill when it is installed. `slant` leans the cast bar's right end as its cast bar's is:
+  -- the lean's width as a share of the bar's height (0.21 is DaylightUI's own figure). A skin can
+  -- set `slantLeft` to lean the left end as well. `frame` is the thickness of the solid dark
+  -- border drawn round the cast bar and its icon, with a soft shadow, in place of the usual
+  -- hairline. `spark = false` drops the glowing line at the fill's edge, and `textShadow` gives
+  -- text a drop shadow where the other skins outline it. (Checked against its gallery pictures.)
+  DAYLIGHT = { texture = DaylightFill, backing = 0.8, font = DaylightFont, gradient = 0.5, slant = 0.21, frame = 2,
+    spark = false, textShadow = true,
+    cast = { 1.0, 0.85, 0.30 }, channel = { 0.50, 1.0, 0.60 },
+    melee = { 1.0, 0.80, 0.35 }, ranged = { 0.60, 0.95, 0.45 }, off = { 0.85, 0.78, 0.62 } },
+}
+-- the order and names shown in the options
+W.SKIN_CHOICES = {
+  { "CLASSIC", "Classic" }, { "FLAT", "Flat" }, { "CLASS", "Class colour" },
+  { "ELLESMERE", "EllesmereUI style" }, { "DAYLIGHT", "DaylightUI style" },
+}
+
+-- The skin in use.
+function W.Skin()
+  return W.skins[W.db and W.db.skin] or W.skins.CLASSIC
+end
+
+-- Its bar texture.
+function W.SkinTexture()
+  local texture = W.Skin().texture
+  if type(texture) == "function" then texture = texture() end
+  return texture or W.TEXTURE
+end
+
+-- Sets a font string to the skin's font at this size. The game's font goes on first, so text
+-- always has one even when the skin's font can't be loaded.
+function W.SetFont(fontString, size)
+  local skin = W.Skin()
+  local flags = skin.textShadow and "" or "OUTLINE"
+  fontString:SetFont(STANDARD_TEXT_FONT, size, flags)
+  local path = skin.font and skin.font()
+  if path then pcall(fontString.SetFont, fontString, path, size, flags) end
+  if skin.textShadow then
+    fontString:SetShadowColor(0, 0, 0, 1)
+    fontString:SetShadowOffset(1, -1)
+  else
+    fontString:SetShadowOffset(0, 0)
+  end
+end
+
+-- A skin with gradient fills: the bar runs from a deeper shade of its colour up to the colour.
+function W.Shade(bar, r, g, b, a)
+  local depth = W.Skin().gradient
+  if not depth or not CreateColor then return end
+  local fill = bar:GetStatusBarTexture()
+  if not fill or not fill.SetGradient then return end
+  a = a or 1
+  pcall(fill.SetGradient, fill, "HORIZONTAL",
+    CreateColor(r * depth, g * depth, b * depth, a), CreateColor(r, g, b, a))
+end
+
+-- Copies a skin colour into a bar's colour table, so everything holding that table follows.
+function W.SkinColor(target, color)
+  if color == "CLASS" then
+    local _, class = UnitClass("player")
+    local classColor = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if classColor then
+      target[1], target[2], target[3] = classColor.r, classColor.g, classColor.b
+      return
+    end
+    color = CAST
+  end
+  target[1], target[2], target[3] = color[1], color[2], color[3]
+end
 
 -- Forever hides some values from add-ons ("secret values"): they can be handed to a widget to
 -- draw, but comparing or doing maths on one is an error. Check before touching a number.

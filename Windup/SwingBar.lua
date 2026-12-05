@@ -211,6 +211,10 @@ end
 
 W.AddLayout(function()
   local db = W.db
+  local skin = W.Skin()
+  W.SkinColor(COLOR_MELEE, skin.melee)
+  W.SkinColor(COLOR_RANGED, skin.ranged)
+  W.SkinColor(COLOR_OFF, skin.off)
   main:ClearAllPoints()
   off:ClearAllPoints()
   if db.swingPosition == "ABOVE" then

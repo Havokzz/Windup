@@ -117,6 +117,7 @@ W.AddLayout(function()
   row:SetShown(db.showCombo and Uses())
   if not row:IsShown() then return end
   local above = 2 + (W.ResourceHeight and W.ResourceHeight() or 0)
+    + (W.HealthHeight and W.HealthHeight() or 0)
   row:ClearAllPoints()
   row:SetPoint("BOTTOMLEFT", root, "TOPLEFT", 0, above)
   row:SetPoint("BOTTOMRIGHT", root, "TOPRIGHT", 0, above)

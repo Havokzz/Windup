@@ -132,6 +132,7 @@ W.AddLayout(function()
   -- whatever is below: the swing bars, or the cast bar when the swing bars have pushed it down
   local push = W.SwingStackHeight and W.SwingStackHeight() or 0
   local stacked = (W.ResourceHeight and W.ResourceHeight() or 0) + (W.ComboHeight and W.ComboHeight() or 0)
+    + (W.HealthHeight and W.HealthHeight() or 0)
   local top = stacked + 4
   local bottom = push + 4
   if push == 0 then bottom = (db.swingHeight + 2) * (db.offHandBar and 2 or 1) + 4 end
@@ -150,15 +151,41 @@ W.AddLayout(function()
 end)
 
 -- A status bar with a dark backing one pixel larger than itself, used by every bar here.
+local bars = {} -- every bar made here, so a change of skin reaches them all
+
 function W.NewBar(parent)
+  local skin = W.Skin()
   local bar = CreateFrame("StatusBar", nil, parent)
-  bar:SetStatusBarTexture(W.TEXTURE)
+  bar:SetStatusBarTexture(W.SkinTexture())
   bar:SetMinMaxValues(0, 1)
   bar:SetValue(0)
   local backing = bar:CreateTexture(nil, "BACKGROUND")
-  backing:SetColorTexture(0, 0, 0, 0.65)
+  backing:SetColorTexture(0, 0, 0, skin.backing)
   backing:SetPoint("TOPLEFT", -1, 1)
   backing:SetPoint("BOTTOMRIGHT", 1, -1)
   bar.backing = backing
+  -- colouring a bar also shades it, for skins with gradient fills
+  local setColor = bar.SetStatusBarColor
+  function bar:SetStatusBarColor(r, g, b, a)
+    self.fillColor = { r, g, b, a }
+    setColor(self, r, g, b, a)
+    W.Shade(self, r, g, b, a)
+  end
+  bars[#bars + 1] = bar
   return bar
 end
+
+-- The skin's texture and background, on every bar. Runs before the bars' own layouts, which put
+-- the skin's colours on.
+W.AddLayout(function()
+  local skin = W.Skin()
+  local texture = W.SkinTexture()
+  for i = 1, #bars do
+    local bar = bars[i]
+    bar:SetStatusBarTexture(texture)
+    -- put the colour back: a new texture can come back white, and the shading depends on the skin
+    local color = bar.fillColor
+    if color then bar:SetStatusBarColor(color[1], color[2], color[3], color[4]) end
+    bar.backing:SetColorTexture(0, 0, 0, skin.backing)
+  end
+end)

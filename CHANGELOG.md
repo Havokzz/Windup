@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Skins: pick a look for the bars under Appearance in the options. Classic (as before), Flat, Class colour, EllesmereUI style or DaylightUI style.
+- Health bar: an optional bar for your own health above the resource bar. Off by default.
+
 ## 1.3.0
 
 - Resource bar: while you cast, the part of the bar the spell will use up is lightened. It can be turned off in the options.
