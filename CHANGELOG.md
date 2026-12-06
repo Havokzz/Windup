@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- Fonts: a new Font option under Appearance. The default is now Expressway when another addon provides it (Details and Plater do), otherwise Barlow. The game's font and Arial Narrow are also on the list.
+- Health bar: pick its colour in the options (four greens including the game's own, red or class colour). The default is a deeper green, and the numbers on the health and resource bars are outlined in every skin, so they are easier to read.
+- New installs start with the health bar on. Existing settings are not changed.
+
 ## 1.4.0
 
 - Skins: pick a look for the bars under Appearance in the options. Classic (as before), Flat, Class colour, EllesmereUI style or DaylightUI style.

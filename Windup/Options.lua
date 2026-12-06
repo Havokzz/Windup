@@ -230,8 +230,10 @@ local function AttachDropdown(button, GetItems, GetCurrent, OnPick, GetSwatch)
 end
 
 -- A dropdown for a short list of choices: { { value, label }, ... }.
--- GetSwatch(value), if given, returns a colour to show beside each choice.
+-- GetSwatch(value), if given, returns a colour to show beside each choice. `choices` can be a
+-- function, for a list that depends on what's installed.
 local function Choice(key, label, choices, GetSwatch)
+  local function List() return type(choices) == "function" and choices() or choices end
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
   title:SetText(label)
@@ -241,16 +243,16 @@ local function Choice(key, label, choices, GetSwatch)
 
   local function Show()
     if GetSwatch then button.swatch:Set(GetSwatch(W.db[key])) end
-    for _, choice in ipairs(choices) do
+    local list = List()
+    for _, choice in ipairs(list) do
       if choice[1] == W.db[key] then
         button:SetText(choice[2])
         return
       end
     end
-    button:SetText(choices[1][2])
+    button:SetText(list[1][2])
   end
-  AttachDropdown(button,
-    function() return choices end,
+  AttachDropdown(button, List,
     function() return W.db[key] end,
     function(value)
       W.Set(key, value)
@@ -338,6 +340,7 @@ Checkbox("showMinimap", "Show the minimap button")
 
 Header("Appearance")
 Choice("skin", "Skin", W.SKIN_CHOICES)
+Choice("font", "Font", W.FontChoices)
 
 Header("Size")
 Slider("width", "Width", 100, 600)
@@ -388,6 +391,11 @@ Checkbox("resourceCost", "Show what the spell you're casting will cost",
 Header("Health bar")
 Checkbox("showHealth", "Show your health above the resource bar")
 Slider("healthHeight", "Health bar height", 2, 24)
+Choice("healthColor", "Health bar colour", {
+  { "GREEN", "Green" }, { "BRIGHT", "Bright green" }, { "DARK", "Dark green" },
+  { "BLIZZARD", "Blizzard green" },
+  { "RED", "Red" }, { "CLASS", "Class colour" },
+}, function(value) return W.HealthColor(value) end)
 Checkbox("healthCurrent", "Show the amount",
   "Current and maximum health, as 540 / 600.")
 Checkbox("healthPercent", "Show the percentage",

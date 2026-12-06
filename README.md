@@ -46,8 +46,9 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - While you cast, the part of the bar the spell will use up is lightened, so you can see its cost before it lands.
 - Optional text: current amount, maximum and percentage.
 
-**Health bar** (optional)
-- Your own health above the resource bar. Off by default.
+**Health bar**
+- Your own health above the resource bar. It can be turned off.
+- Pick its colour: four greens including the game's own, red or your class colour.
 - Optional text: current and maximum health, and a percentage.
 
 **Combo points**
@@ -59,6 +60,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 **Skins**
 - Pick a look for the bars under Appearance in the options: Classic, Flat, Class colour, EllesmereUI style or DaylightUI style.
 - The EllesmereUI and DaylightUI skins match those UI packs, and use their fonts if you have them installed.
+- Pick a font too: Expressway (when Details, Plater or another addon provides it), Barlow, or the game's own.
 
 ![The DaylightUI skin: gradient fills, a framed cast bar and a slanted end](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/11-skin-daylightui.png)
 

@@ -1,7 +1,7 @@
 local _, W = ...
 
 -- The optional health bar: your own health, above the resource bar (or straight on the cast bar
--- when the resource bar is off). Off unless turned on in the options.
+-- when the resource bar is off). On for a new install; it can be turned off in the options.
 --
 -- As with the resource bar, the current amount may be a hidden value on Forever, so it goes
 -- straight from UnitHealth into SetValue and SetFormattedText and is never read or compared
@@ -10,7 +10,28 @@ local _, W = ...
 local root = W.root
 
 local MIN_TEXT_HEIGHT = 11 -- the bar is at least this tall while it carries text
-local COLOR = { 0.25, 0.8, 0.3 }
+-- The bar's colours, by the healthColor setting. GREEN is the default: deep enough that white
+-- text on it stays readable. CLASS is looked up from the player's class.
+local COLORS = {
+  GREEN = { 0.13, 0.58, 0.2 },
+  BRIGHT = { 0.25, 0.8, 0.3 },
+  BLIZZARD = { 0, 1, 0 }, -- what the game puts on its own health bars
+  DARK = { 0.08, 0.4, 0.14 },
+  RED = { 0.72, 0.14, 0.14 },
+}
+
+-- The colour for a healthColor choice (the one in use when none is given).
+local function Color(choice)
+  choice = choice or W.db.healthColor
+  if choice == "CLASS" then
+    local _, class = UnitClass("player")
+    local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if color then return color.r, color.g, color.b end
+  end
+  local color = COLORS[choice] or COLORS.GREEN
+  return color[1], color[2], color[3]
+end
+W.HealthColor = Color -- the options show a sample of each choice
 
 local bar = W.NewBar(root)
 bar:Hide()
@@ -82,7 +103,7 @@ end
 
 local function UpdateAll()
   if not bar:IsShown() then return end
-  bar:SetStatusBarColor(COLOR[1], COLOR[2], COLOR[3])
+  bar:SetStatusBarColor(Color())
   if preview then
     ShowSample()
     return
@@ -114,8 +135,8 @@ W.AddLayout(function()
   bar:SetHeight(height)
   -- the text is sized to sit inside the bar
   local fontSize = math.max(7, math.min(14, height - 2))
-  W.SetFont(amountText, fontSize)
-  W.SetFont(percentText, fontSize)
+  W.SetFont(amountText, fontSize, true)
+  W.SetFont(percentText, fontSize, true)
   bar:SetShown(db.showHealth)
   UpdateAll()
 end)

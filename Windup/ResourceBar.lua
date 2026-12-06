@@ -221,8 +221,8 @@ W.AddLayout(function()
   bar:SetHeight(height)
   -- the text is sized to sit inside the bar
   local fontSize = math.max(7, math.min(14, height - 2))
-  W.SetFont(amountText, fontSize)
-  W.SetFont(percentText, fontSize)
+  W.SetFont(amountText, fontSize, true)
+  W.SetFont(percentText, fontSize, true)
   bar:SetShown(db.showResource)
   -- the cost overlay ends where the fill ends
   local fill = bar:GetStatusBarTexture()

@@ -19,8 +19,9 @@ W.defaults = {
   resourceMax = false,     -- the maximum,
   resourcePercent = false, -- and a percentage on the right
   resourceCost = true,     -- lighten the part of the bar the spell being cast will use
-  showHealth = false,      -- a health bar above the resource bar
+  showHealth = true,       -- a health bar above the resource bar (off for profiles from before it)
   healthHeight = 6,
+  healthColor = "GREEN",   -- GREEN, BRIGHT, DARK, BLIZZARD, RED or CLASS
   healthCurrent = false,   -- text on it: current and maximum health,
   healthPercent = false,   -- and a percentage on the right
   showCombo = true,       -- combo point pips on top (only appears for rogues and cat-form druids)
@@ -32,6 +33,7 @@ W.defaults = {
   showMinimap = true,     -- the minimap button
   minimapAngle = 215,     -- where it sits on the minimap's edge, in degrees
   skin = "CLASSIC",       -- the bars' look: see W.skins
+  font = "DEFAULT",       -- DEFAULT, EXPRESSWAY, BARLOW, FRIZ or ARIAL: see W.FontPath
   locked = false,
   point = { "CENTER", "CENTER", 0, -180 },
 }
@@ -137,14 +139,67 @@ function W.SkinTexture()
   return texture or W.TEXTURE
 end
 
--- Sets a font string to the skin's font at this size. The game's font goes on first, so text
--- always has one even when the skin's font can't be loaded.
-function W.SetFont(fontString, size)
+-- Fonts ---------------------------------------------------------------------------------------------
+--
+-- The `font` setting. DEFAULT is the best match on hand: the skin's own font (a UI pack's, when
+-- that pack is installed), else Expressway when another add-on shares it, else Barlow, which
+-- ships with Windup. Expressway itself can't ship here: it needs its maker's permission.
+local BARLOW = "Interface\\AddOns\\Windup\\Media\\BarlowSemiCondensed-SemiBold.ttf"
+local ARIAL = "Fonts\\ARIALN.TTF"
+
+-- A font another add-on has put in the shared media library (Details and Plater both share
+-- Expressway). Nil when the library or the font isn't there.
+local function SharedFont(name)
+  local stub = _G.LibStub
+  if type(stub) ~= "table" or type(stub.GetLibrary) ~= "function" then return nil end
+  local ok, media = pcall(stub.GetLibrary, stub, "LibSharedMedia-3.0", true)
+  if not ok or type(media) ~= "table" or type(media.Fetch) ~= "function" then return nil end
+  local okFont, file = pcall(media.Fetch, media, "font", name, true)
+  return okFont and type(file) == "string" and file ~= "" and file or nil
+end
+
+-- Barlow and Expressway only have Latin letters: on a client in another script the game's own
+-- font is the default, so names stay readable.
+local NON_LATIN = { koKR = true, zhCN = true, zhTW = true, ruRU = true }
+
+local FONTS = {
+  EXPRESSWAY = function() return SharedFont("Expressway") end,
+  BARLOW = function() return BARLOW end,
+  FRIZ = function() return STANDARD_TEXT_FONT end,
+  ARIAL = function() return ARIAL end,
+}
+
+-- The font file in use.
+function W.FontPath()
+  local pick = FONTS[W.db and W.db.font]
+  local file = pick and pick()
+  if file then return file end
   local skin = W.Skin()
-  local flags = skin.textShadow and "" or "OUTLINE"
+  file = skin.font and skin.font()
+  if file then return file end
+  if NON_LATIN[GetLocale()] then return STANDARD_TEXT_FONT end
+  return SharedFont("Expressway") or BARLOW
+end
+
+-- The choices for the options, listing Expressway only where it can be used.
+function W.FontChoices()
+  local choices = { { "DEFAULT", "Default" } }
+  if SharedFont("Expressway") then choices[#choices + 1] = { "EXPRESSWAY", "Expressway" } end
+  choices[#choices + 1] = { "BARLOW", "Barlow" }
+  choices[#choices + 1] = { "FRIZ", "Friz Quadrata (the game's)" }
+  choices[#choices + 1] = { "ARIAL", "Arial Narrow" }
+  return choices
+end
+
+-- Sets a font string to the chosen font at this size. The game's font goes on first, so text
+-- always has one even when the chosen font can't be loaded.
+-- `outlined` keeps the outline whatever the skin: for the small text on the health and resource
+-- bars, which sits on bright colours and is hard to read with a shadow alone.
+function W.SetFont(fontString, size, outlined)
+  local skin = W.Skin()
+  local flags = (skin.textShadow and not outlined) and "" or "OUTLINE"
   fontString:SetFont(STANDARD_TEXT_FONT, size, flags)
-  local path = skin.font and skin.font()
-  if path then pcall(fontString.SetFont, fontString, path, size, flags) end
+  pcall(fontString.SetFont, fontString, W.FontPath(), size, flags)
   if skin.textShadow then
     fontString:SetShadowColor(0, 0, 0, 1)
     fontString:SetShadowOffset(1, -1)
@@ -335,6 +390,14 @@ W.OnEvent("ADDON_LOADED", function(name)
   end
   WindupDB.chars = WindupDB.chars or {}
   WindupDB.profiles[DEFAULT] = WindupDB.profiles[DEFAULT] or {}
+
+  -- The health bar is on for a new install, but a profile that was already set up before the
+  -- bar existed keeps the layout it had: no bar appears on it by surprise.
+  for _, settings in pairs(WindupDB.profiles) do
+    if type(settings) == "table" and next(settings) ~= nil and settings.showHealth == nil then
+      settings.showHealth = false
+    end
+  end
 
   W.character = (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?")
   local profile = WindupDB.chars[W.character]
