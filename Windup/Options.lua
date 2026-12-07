@@ -396,6 +396,8 @@ Choice("healthColor", "Health bar colour", {
   { "BLIZZARD", "Blizzard green" },
   { "RED", "Red" }, { "CLASS", "Class colour" },
 }, function(value) return W.HealthColor(value) end)
+Checkbox("healthHeals", "Show incoming heals",
+  "A fainter stretch past the end of your health: the heals on their way to you.")
 Checkbox("healthCurrent", "Show the amount",
   "Current and maximum health, as 540 / 600.")
 Checkbox("healthPercent", "Show the percentage",

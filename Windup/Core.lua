@@ -21,6 +21,7 @@ W.defaults = {
   resourceCost = true,     -- lighten the part of the bar the spell being cast will use
   showHealth = true,       -- a health bar above the resource bar (off for profiles from before it)
   healthHeight = 6,
+  healthHeals = true,      -- show incoming heals on it
   healthColor = "GREEN",   -- GREEN, BRIGHT, DARK, BLIZZARD, RED or CLASS
   healthCurrent = false,   -- text on it: current and maximum health,
   healthPercent = false,   -- and a percentage on the right

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Health bar: incoming heals show as a fainter stretch past the end of your health. It can be turned off in the options.
+
 ## 1.4.1
 
 - Fonts: a new Font option under Appearance. The default is now Expressway when another addon provides it (Details and Plater do), otherwise Barlow. The game's font and Arial Narrow are also on the list.
