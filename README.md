@@ -2,7 +2,7 @@
 
 [![Discord: get help](https://img.shields.io/badge/DISCORD-GET%20HELP-add8e6?style=for-the-badge&logo=discord&logoColor=5865F2&labelColor=555555)](https://discord.gg/ZNZ2u7gmnF)
 
-Windup puts your cast bar and your swing timer in one small block, so the two things you time your attacks around are in the same place. A resource bar and combo points can sit on top of it. The whole block moves as one piece.
+Windup puts your cast bar and your swing timer in one small block, so the two things you time your attacks around are in the same place. Health and resource bars and combo points can sit on top of it. The whole block moves as one piece.
 
 It is built for WoW Forever and works for every class.
 
@@ -105,4 +105,4 @@ All your characters share one Default profile, so you set Windup up once. If one
 - Works with the game's own swing timer option turned off.
 - Built for WoW Forever (interface 16001).
 
-Found a bug or have an idea? Leave a comment and I will take a look.
+Found a bug or have an idea? Ask in the [Discord](https://discord.gg/ZNZ2u7gmnF) or leave a comment, and I will take a look.
