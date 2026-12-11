@@ -366,7 +366,9 @@ local function ShowSample()
   bar:SetMinMaxValues(0, 2)
   bar:SetValue(1.2)
   icon:SetTexture(136048) -- Lightning Bolt
-  nameText:SetText("Spell name")
+  -- Lightning Bolt's name as the game has it, so it is in the client's language and font
+  local ok, name = pcall(C_Spell and C_Spell.GetSpellName or GetSpellInfo, 403)
+  nameText:SetText(ok and type(name) == "string" and name ~= "" and name or "Lightning Bolt")
   timeText:SetText(TimeString(1.2, 2))
   ShowQueue(2, false)
   spark:Show()

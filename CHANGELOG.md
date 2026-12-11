@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- Swing timer: the bar changes colour while Heroic Strike, Cleave, Maul or Raptor Strike is queued for your next swing. It can be turned off in the options.
+- Simplified Chinese: the options and messages follow your game language. Pick English or Simplified Chinese under Language in the options.
+
 ## 1.5.0
 
 - Health bar: incoming heals show as a fainter stretch past the end of your health. It can be turned off in the options.

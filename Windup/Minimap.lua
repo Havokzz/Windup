@@ -50,9 +50,9 @@ end
 local function ShowTooltip()
   GameTooltip:SetOwner(button, "ANCHOR_LEFT")
   GameTooltip:AddLine("Windup")
-  GameTooltip:AddLine("Left-click: options", 1, 1, 1)
-  GameTooltip:AddLine(W.db.locked and "Right-click: unlock the bars" or "Right-click: lock the bars", 1, 1, 1)
-  GameTooltip:AddLine("Drag: move this button", 1, 1, 1)
+  GameTooltip:AddLine(W.T("Left-click: options"), 1, 1, 1)
+  GameTooltip:AddLine(W.T(W.db.locked and "Right-click: unlock the bars" or "Right-click: lock the bars"), 1, 1, 1)
+  GameTooltip:AddLine(W.T("Drag: move this button"), 1, 1, 1)
   GameTooltip:Show()
 end
 

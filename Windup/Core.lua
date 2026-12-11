@@ -29,6 +29,7 @@ W.defaults = {
   comboHeight = 6,
   swingVisibility ="COMBAT", -- ALWAYS, COMBAT or SWINGING
   swingPosition = "ABOVE", -- ABOVE the cast bar (directly under the resource bar), or BELOW it
+  swingQueued = true,     -- the swing bar changes colour while an attack is queued on the next swing
   swingRange = true,      -- the swing bar turns red while the target is out of auto-attack range
   hideBlizzard = true,   -- hide the game's own player cast bar
   showMinimap = true,     -- the minimap button
@@ -52,6 +53,9 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 
 local CAST, CHANNEL = { 1.0, 0.7, 0.0 }, { 0.3, 0.75, 0.3 }
 local MELEE, RANGED, OFF = { 0.35, 0.85, 0.4 }, { 0.2, 0.65, 1.0 }, { 1.0, 0.6, 0.15 }
+-- the swing bar while an attack is queued on the next swing: yellow beside a green melee bar,
+-- purple in the skins whose melee bar is already gold
+local QUEUED, QUEUED_ON_GOLD = { 1.0, 0.85, 0.2 }, { 0.7, 0.45, 1.0 }
 
 -- Whether an add-on is in the AddOns folder, switched on or not. Its fonts and textures can be
 -- used from there either way, which is how a skin borrows a UI pack's look without Windup
@@ -97,18 +101,19 @@ end
 
 W.skins = {
   CLASSIC = { texture = GLOSSY, backing = 0.65,
-    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF },
+    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF, queued = QUEUED },
   FLAT = { texture = FLAT, backing = 0.75,
-    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF },
+    cast = CAST, channel = CHANNEL, melee = MELEE, ranged = RANGED, off = OFF, queued = QUEUED },
   CLASS = { texture = FLAT, backing = 0.75,
-    cast = "CLASS", channel = "CLASS", melee = MELEE, ranged = RANGED, off = OFF },
+    cast = "CLASS", channel = "CLASS", melee = MELEE, ranged = RANGED, off = OFF, queued = QUEUED },
   -- EllesmereUI's own defaults for its cast bar and swing timer (flat fill, 70% black behind it,
   -- these colours, channels in the cast colour, text with a drop shadow), and its font when it
   -- is installed. `iconGap = 1` puts the icon against the bar with one dark line between them,
   -- as its cast bar has. (Checked against its settings and gallery pictures.)
   ELLESMERE = { texture = FLAT, backing = 0.7, font = EllesmereFont, textShadow = true, iconGap = 1,
     cast = { 0.898, 0.729, 0.267 }, channel = { 0.898, 0.729, 0.267 },
-    melee = { 0.898, 0.702, 0.267 }, ranged = { 0.267, 0.729, 0.898 }, off = { 0.898, 0.451, 0.267 } },
+    melee = { 0.898, 0.702, 0.267 }, ranged = { 0.267, 0.729, 0.898 }, off = { 0.898, 0.451, 0.267 },
+    queued = QUEUED_ON_GOLD },
   -- DaylightUI's defaults: every fill runs from a deep shade to a light one (these are the light
   -- ends of its cast and swing colour pairs; `gradient` is how deep the other end goes), with its
   -- font and bar fill when it is installed. `slant` leans the cast bar's right end as its cast bar's is:
@@ -120,7 +125,8 @@ W.skins = {
   DAYLIGHT = { texture = DaylightFill, backing = 0.8, font = DaylightFont, gradient = 0.5, slant = 0.21, frame = 2,
     spark = false, textShadow = true,
     cast = { 1.0, 0.85, 0.30 }, channel = { 0.50, 1.0, 0.60 },
-    melee = { 1.0, 0.80, 0.35 }, ranged = { 0.60, 0.95, 0.45 }, off = { 0.85, 0.78, 0.62 } },
+    melee = { 1.0, 0.80, 0.35 }, ranged = { 0.60, 0.95, 0.45 }, off = { 0.85, 0.78, 0.62 },
+    queued = QUEUED_ON_GOLD },
 }
 -- the order and names shown in the options
 W.SKIN_CHOICES = {
@@ -172,7 +178,11 @@ local FONTS = {
 
 -- The font file in use.
 function W.FontPath()
-  local pick = FONTS[W.db and W.db.font]
+  local choice = W.db and W.db.font
+  -- Expressway and Barlow have only Latin letters: on a client in another script they'd leave
+  -- spell names blank, so the game's font is used instead
+  if NON_LATIN[GetLocale()] and (choice == "EXPRESSWAY" or choice == "BARLOW") then choice = nil end
+  local pick = FONTS[choice]
   local file = pick and pick()
   if file then return file end
   local skin = W.Skin()
@@ -185,8 +195,10 @@ end
 -- The choices for the options, listing Expressway only where it can be used.
 function W.FontChoices()
   local choices = { { "DEFAULT", "Default" } }
-  if SharedFont("Expressway") then choices[#choices + 1] = { "EXPRESSWAY", "Expressway" } end
-  choices[#choices + 1] = { "BARLOW", "Barlow" }
+  if not NON_LATIN[GetLocale()] then
+    if SharedFont("Expressway") then choices[#choices + 1] = { "EXPRESSWAY", "Expressway" } end
+    choices[#choices + 1] = { "BARLOW", "Barlow" }
+  end
   choices[#choices + 1] = { "FRIZ", "Friz Quadrata (the game's)" }
   choices[#choices + 1] = { "ARIAL", "Arial Narrow" }
   return choices
@@ -252,7 +264,7 @@ function W.Str(v)
 end
 
 function W.Print(text, ...)
-  print("|cff66ccffWindup|r " .. text:format(...))
+  print("|cff66ccffWindup|r " .. W.T(text):format(...))
 end
 
 -- Events --------------------------------------------------------------------------------------------
@@ -433,10 +445,10 @@ SlashCmdList.WINDUP = function(message)
     W.Print("settings reset.")
   elseif command == "help" then
     W.Print("commands:")
-    print("  /windup          - open the options")
-    print("  /windup unlock   - show the bars so they can be dragged")
-    print("  /windup lock     - lock them in place")
-    print("  /windup reset    - back to the default settings")
+    print(W.T("  /windup          - open the options"))
+    print(W.T("  /windup unlock   - show the bars so they can be dragged"))
+    print(W.T("  /windup lock     - lock them in place"))
+    print(W.T("  /windup reset    - back to the default settings"))
   else
     W.OpenOptions()
   end

@@ -1,4 +1,5 @@
-local _, W = ...
+local ADDON, W = ...
+local T = function(text) return W.T(text) end
 
 -- The options page (Esc > Options > AddOns > Windup), also opened by /windup.
 -- Every change applies at once, so the bars can be sized while watching them.
@@ -31,7 +32,7 @@ local function Header(label)
   Gap(8)
   local header = Text("GameFontNormal")
   header:SetPoint("TOPLEFT", 16, y)
-  header:SetText(label)
+  header:SetText(T(label))
   local line = panel:CreateTexture(nil, "ARTWORK")
   line:SetColorTexture(1, 0.82, 0, 0.25)
   line:SetHeight(1)
@@ -46,11 +47,11 @@ local function Checkbox(key, label, description)
   check:SetPoint("TOPLEFT", 20, y)
   local text = Text("GameFontHighlight")
   text:SetPoint("LEFT", check, "RIGHT", 4, 1)
-  text:SetText(label)
+  text:SetText(T(label))
   if description then
     local note = Text("GameFontDisableSmall")
     note:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -3)
-    note:SetText(description)
+    note:SetText(T(description))
   end
   check:SetScript("OnClick", function(self) W.Set(key, self:GetChecked() and true or false) end)
   refreshers[#refreshers + 1] = function() check:SetChecked(W.db[key] and true or false) end
@@ -61,7 +62,7 @@ end
 local function Slider(key, label, minimum, maximum)
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
-  title:SetText(label)
+  title:SetText(T(label))
 
   local slider = CreateFrame("Slider", nil, panel)
   slider:SetOrientation("HORIZONTAL")
@@ -219,7 +220,8 @@ local function AttachDropdown(button, GetItems, GetCurrent, OnPick, GetSwatch)
     for i, item in ipairs(items) do
       local row = Row(i)
       row.value = item[1]
-      row.label:SetText(item[1] == current and ("|cffffd100" .. item[2] .. "|r") or item[2])
+      local label = T(item[2])
+      row.label:SetText(item[1] == current and ("|cffffd100" .. label .. "|r") or label)
       if GetSwatch then row.swatch:Set(GetSwatch(item[1])) else row.swatch:Set() end
       row:Show()
     end
@@ -236,7 +238,7 @@ local function Choice(key, label, choices, GetSwatch)
   local function List() return type(choices) == "function" and choices() or choices end
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
-  title:SetText(label)
+  title:SetText(T(label))
 
   local button = DropdownButton(180)
   button:SetPoint("TOPLEFT", 200, y + 4)
@@ -246,11 +248,11 @@ local function Choice(key, label, choices, GetSwatch)
     local list = List()
     for _, choice in ipairs(list) do
       if choice[1] == W.db[key] then
-        button:SetText(choice[2])
+        button:SetText(T(choice[2]))
         return
       end
     end
-    button:SetText(list[1][2])
+    button:SetText(T(list[1][2]))
   end
   AttachDropdown(button, List,
     function() return W.db[key] end,
@@ -264,17 +266,57 @@ end
 
 -- The page -------------------------------------------------------------------------------------------
 
+-- Built once the saved settings, and so the language, are in.
+local reset
+local function BuildPage()
+
+-- Language: shared by every character, and applied by reloading.
+StaticPopupDialogs["WINDUP_RELOAD_LANGUAGE"] = {
+  text = T("Reload the interface now to switch the language?"),
+  button1 = ACCEPT,
+  button2 = CANCEL,
+  OnAccept = function() ReloadUI() end,
+  timeout = 0,
+  whileDead = true,
+  hideOnEscape = true,
+}
+Header("Language")
+do
+  local title = Text("GameFontHighlight")
+  title:SetPoint("TOPLEFT", 24, y)
+  title:SetText(T("Language"))
+  local pick = DropdownButton(180)
+  pick:SetPoint("TOPLEFT", 200, y + 4)
+  local function Current() return WindupDB.language or "AUTO" end
+  local function Show()
+    for _, choice in ipairs(W.LANGUAGE_CHOICES) do
+      if choice[1] == Current() then pick:SetText(T(choice[2])) end
+    end
+  end
+  AttachDropdown(pick,
+    function() return W.LANGUAGE_CHOICES end,
+    Current,
+    function(value)
+      if value == Current() then return end
+      WindupDB.language = value ~= "AUTO" and value or nil
+      Show()
+      StaticPopup_Show("WINDUP_RELOAD_LANGUAGE")
+    end)
+  refreshers[#refreshers + 1] = Show
+  Gap(30)
+end
+
 -- Profiles: every character uses Default until it's given a profile of its own.
 Header("Profile")
 do
   local note = Text("GameFontDisableSmall")
   note:SetPoint("TOPLEFT", 24, y)
-  note:SetText("All your characters share the Default profile. Give a character its own to set it up differently.")
+  note:SetText(T("All your characters share the Default profile. Give a character its own to set it up differently."))
   Gap(22)
 
   local title = Text("GameFontHighlight")
   title:SetPoint("TOPLEFT", 24, y)
-  title:SetText("This character uses")
+  title:SetText(T("This character uses"))
   local pick = DropdownButton(240)
   pick:SetPoint("TOPLEFT", 200, y + 4)
   Gap(32)
@@ -294,11 +336,11 @@ do
   local create = FlatButton(240)
   create:SetSize(240, 22)
   create:SetPoint("TOPLEFT", 20, y)
-  create:SetText("New profile for this character")
+  create:SetText(T("New profile for this character"))
   local delete = FlatButton(160)
   delete:SetSize(160, 22)
   delete:SetPoint("LEFT", create, "RIGHT", 8, 0)
-  delete:SetText("Delete this profile")
+  delete:SetText(T("Delete this profile"))
   Gap(30)
 
   -- the new profile is named after the character and starts as a copy of the current settings
@@ -309,7 +351,7 @@ do
   end)
 
   StaticPopupDialogs["WINDUP_DELETE_PROFILE"] = {
-    text = "Delete the Windup profile \"%s\"? Characters using it go back to Default.",
+    text = T('Delete the Windup profile "%s"? Characters using it go back to Default.'),
     button1 = YES,
     button2 = NO,
     OnAccept = function(_, name)
@@ -326,7 +368,7 @@ do
   end)
 
   refreshers[#refreshers + 1] = function()
-    pick:SetText(W.profile)
+    pick:SetText(T(W.profile))
     CloseMenus()
     create:SetEnabled(WindupDB.profiles[W.character] == nil)
     delete:SetEnabled(W.profile ~= W.DEFAULT_PROFILE)
@@ -371,6 +413,8 @@ Choice("swingVisibility", "Show the swing bar", {
 Choice("swingPosition", "Swing bar position", {
   { "BELOW", "Below the cast bar" }, { "ABOVE", "Above the cast bar" },
 })
+Checkbox("swingQueued", "Change colour while an attack is queued",
+  "Heroic Strike, Cleave, Maul or Raptor Strike waiting for your next swing turns the bar yellow (purple in the EllesmereUI and DaylightUI skins).")
 Checkbox("swingRange", "Turn red when the target is out of range",
   "The swing bar goes red while your target is out of reach: too far away, or too close for a bow or gun.")
 Checkbox("offHandBar", "Off-hand bar",
@@ -409,23 +453,29 @@ Checkbox("showCombo", "Show combo points above the bars",
 Slider("comboHeight", "Combo point height", 2, 16)
 
 Gap(8)
-local reset = FlatButton(200)
+reset = FlatButton(200)
 reset:SetPoint("TOPLEFT", 20, y)
 reset:SetSize(200, 22)
-reset:SetText("Reset this profile to defaults")
+reset:SetText(T("Reset this profile to defaults"))
 Gap(30)
 
 panel:SetHeight(16 - y)
+reset:SetScript("OnClick", function()
+  W.Reset()
+  Refresh()
+end)
+end
+
+-- after Core and Locales have read the saved settings
+W.OnEvent("ADDON_LOADED", function(name)
+  if name == ADDON then BuildPage() end
+end)
 
 function Refresh()
   if not W.db then return end
   for _, refresh in ipairs(refreshers) do refresh() end
 end
 canvas:SetScript("OnShow", Refresh)
-reset:SetScript("OnClick", function()
-  W.Reset()
-  Refresh()
-end)
 
 local category
 if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then

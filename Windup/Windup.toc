@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: Windup: Cast Bar & Swing Timer
+## Title-zhCN: Windup：施法条与平砍计时条
 ## Notes: A player cast bar with a thin swing timer attached underneath and an optional resource bar on top. One swing bar covers melee, wands, bows and guns.
+## Notes-zhCN: 施法条与细长的平砍计时条合为一体，上方可加资源条和生命条。一条平砍条即可覆盖近战、魔杖、弓和枪。
 ## Version: @project-version@
 ## Author: Havokzz
 ## X-License: All Rights Reserved
@@ -10,6 +12,7 @@
 ## Category: Combat
 
 Core.lua
+Locales.lua
 Root.lua
 CastBar.lua
 SwingBar.lua

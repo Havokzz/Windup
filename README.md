@@ -34,6 +34,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 - One bar covers melee, wands, bows and guns, and changes colour to tell you which: green for melee, blue for ranged.
 - Dual wielding adds a second bar in orange for the off-hand, on its own timer. It appears by itself the first time your off-hand weapon swings.
 - Turns red when your target is out of reach, including a target that is too close for a bow or gun.
+- Changes colour while Heroic Strike, Cleave, Maul or Raptor Strike is queued for your next swing.
 - Show it always, only in combat, or only while you are swinging.
 
 ![The green melee swing bar under a rage bar](https://raw.githubusercontent.com/Havokzz/Windup/main/media/screenshots/02-melee-swing.png)
@@ -104,5 +105,6 @@ All your characters share one Default profile, so you set Windup up once. If one
 - No libraries and no other addons needed.
 - Works with the game's own swing timer option turned off.
 - Built for WoW Forever (interface 16001).
+- In English and Simplified Chinese (简体中文): it follows your game language, or pick one in the options.
 
 Found a bug or have an idea? Ask in the [Discord](https://discord.gg/ZNZ2u7gmnF) or leave a comment, and I will take a look.

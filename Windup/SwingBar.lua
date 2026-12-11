@@ -20,6 +20,7 @@ local COLOR_MELEE = { 0.35, 0.85, 0.4 }
 local COLOR_RANGED = { 0.2, 0.65, 1.0 }
 local COLOR_OFF = { 1.0, 0.6, 0.15 }
 local COLOR_OUT_OF_RANGE = { 0.9, 0.15, 0.15 }
+local COLOR_QUEUED = { 1.0, 0.85, 0.2 } -- set from the skin
 
 local LINGER = 0.6    -- seconds a finished swing stays before the bar hides ("only while swinging")
 local IDLE_ALPHA = 0.45
@@ -56,8 +57,43 @@ local function OutOfRange(bar)
   return inRange[MAIN] == false or inRange[RANGED] == false
 end
 
+-- Attacks that replace your next melee swing (Heroic Strike, Cleave, Maul, Raptor Strike). The
+-- game says one is queued with C_Spell.IsCurrentSpell, asked by name so every rank counts; the
+-- names come from the spell IDs, so they are in the game's language.
+local ON_NEXT_SWING = {
+  WARRIOR = { 78, 845 }, -- Heroic Strike, Cleave
+  DRUID = { 6807 },      -- Maul
+  HUNTER = { 2973 },     -- Raptor Strike
+}
+local queueNames = {}
+do
+  local _, class = UnitClass("player")
+  local getName = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+  for _, id in ipairs(ON_NEXT_SWING[class] or {}) do
+    local ok, name = pcall(getName, id)
+    if ok and type(name) == "string" and name ~= "" then queueNames[#queueNames + 1] = name end
+  end
+end
+
+local queued = false
+
+local function ReadQueued()
+  local isCurrent = (C_Spell and C_Spell.IsCurrentSpell) or IsCurrentSpell
+  if not isCurrent or not W.db.swingQueued then return false end
+  for _, name in ipairs(queueNames) do
+    local ok, current = pcall(isCurrent, name)
+    if ok and not W.IsSecret(current) and current == true then return true end
+  end
+  return false
+end
+
 local function ApplyColor(bar)
-  local color = OutOfRange(bar) and COLOR_OUT_OF_RANGE or bar.color
+  local color = bar.color
+  if OutOfRange(bar) then
+    color = COLOR_OUT_OF_RANGE
+  elseif queued and bar == main and main.kind ~= RANGED then
+    color = COLOR_QUEUED
+  end
   bar:SetStatusBarColor(color[1], color[2], color[3])
 end
 
@@ -185,6 +221,21 @@ if C_SwingTimer and C_SwingTimer.EnableRangeCheck and C_SwingTimer.IsTargetWithi
   end)
 end
 
+-- Queuing or unqueuing an attack, and the swing that uses it up.
+local function CheckQueued()
+  local now = ReadQueued()
+  if now ~= queued then
+    queued = now
+    Refresh(main)
+  end
+end
+if #queueNames > 0 then
+  W.OnEvent("CURRENT_SPELL_CAST_CHANGED", CheckQueued)
+  W.OnEvent("ACTIONBAR_UPDATE_STATE", CheckQueued)
+  W.OnEvent("UNIT_SPELLCAST_SUCCEEDED", CheckQueued, true)
+  W.OnEvent("PLAYER_SWING", CheckQueued)
+end
+
 W.OnEvent("PLAYER_REGEN_DISABLED", function() Refresh(main) Refresh(off) end)
 W.OnEvent("PLAYER_REGEN_ENABLED", function() Refresh(main) Refresh(off) end)
 
@@ -215,6 +266,8 @@ W.AddLayout(function()
   W.SkinColor(COLOR_MELEE, skin.melee)
   W.SkinColor(COLOR_RANGED, skin.ranged)
   W.SkinColor(COLOR_OFF, skin.off)
+  W.SkinColor(COLOR_QUEUED, skin.queued or COLOR_QUEUED)
+  queued = #queueNames > 0 and ReadQueued()
   main:ClearAllPoints()
   off:ClearAllPoints()
   if db.swingPosition == "ABOVE" then

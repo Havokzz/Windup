@@ -69,13 +69,11 @@ noticeBacking:SetColorTexture(0, 0, 0, 0.75)
 
 local hint = notice:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 hint:SetPoint("TOP", 0, -5)
-hint:SetText("|cffffd100Windup is unlocked.|r Drag to move, then lock it.")
 hint:SetWordWrap(false)
 
 local lock = W.FlatButton(notice, 90)
 lock:SetSize(90, 20)
 lock:SetPoint("BOTTOMRIGHT", notice, "BOTTOM", -3, 4)
-lock:SetText("Lock")
 lock:SetScript("OnClick", function()
   W.Set("locked", true)
   W.Print("locked. /windup unlock to move the bars again.")
@@ -84,7 +82,6 @@ end)
 local options = W.FlatButton(notice, 90)
 options:SetSize(90, 20)
 options:SetPoint("BOTTOMLEFT", notice, "BOTTOM", 3, 4)
-options:SetText("Options")
 options:SetScript("OnClick", function() W.OpenOptions() end)
 
 local outline = {}
@@ -123,6 +120,10 @@ notice:SetScript("OnMouseUp", StopMove)
 
 W.AddLayout(function()
   local db = W.db
+  -- set here, once the language is known
+  hint:SetText(W.T("|cffffd100Windup is unlocked.|r Drag to move, then lock it."))
+  lock:SetText(W.T("Lock"))
+  options:SetText(W.T("Options"))
   root:SetSize(db.width, db.castHeight)
   root:ClearAllPoints()
   local point = db.point
