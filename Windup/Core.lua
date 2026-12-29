@@ -22,6 +22,7 @@ W.defaults = {
   showHealth = true,       -- a health bar above the resource bar (off for profiles from before it)
   healthHeight = 6,
   healthHeals = true,      -- show incoming heals on it
+  healthShields = true,    -- and shields (damage absorbs)
   healthColor = "GREEN",   -- GREEN, BRIGHT, DARK, BLIZZARD, RED or CLASS
   healthCurrent = false,   -- text on it: current and maximum health,
   healthPercent = false,   -- and a percentage on the right

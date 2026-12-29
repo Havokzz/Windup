@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- Health bar: shields such as Power Word: Shield show as a striped stretch after your health. A shield bigger than the health you're missing is drawn over your health at its full size, with a glow. It can be turned off in the options.
+
 ## 1.6.0
 
 - Swing timer: the bar changes colour while Heroic Strike, Cleave, Maul or Raptor Strike is queued for your next swing. It can be turned off in the options.

@@ -52,6 +52,7 @@ Windup works as soon as it is installed. The bars start unlocked in the middle o
 **Health bar**
 - Your own health above the resource bar. It can be turned off.
 - Incoming heals show as a fainter stretch past the end of your health.
+- Shields show as stripes after your health. A shield bigger than the health you're missing is drawn over your health at its full size.
 - Pick its colour: four greens including the game's own, red or your class colour.
 - Optional text: current and maximum health, and a percentage.
 

@@ -89,6 +89,19 @@ function Methods.SetFormattedText(self, text, ...)
   self.__text = text:format(...)
 end
 function Methods.GetNumber() return 0 end
+-- A status bar's fill texture is nil until one is set, as in the game, and anchoring to nil puts a
+-- region somewhere unintended, so here it's an error.
+function Methods.SetStatusBarTexture(self)
+  if not rawget(self, "__bartex") then rawset(self, "__bartex", Fake("bar texture")) end
+end
+function Methods.GetStatusBarTexture(self) return rawget(self, "__bartex") end
+function Methods.SetPoint(self, point, ...)
+  local n = select("#", ...)
+  if n >= 2 and (...) == nil then error("SetPoint(" .. tostring(point) .. ") relative to nil", 2) end
+end
+function Methods.SetAllPoints(self, ...)
+  if select("#", ...) >= 1 and (...) == nil then error("SetAllPoints(nil)", 2) end
+end
 function Methods.SetValue(self, value) self.__value = Drawable(value, "SetValue") end
 function Methods.GetValue(self) return rawget(self, "__value") or 0 end
 function Methods.SetStatusBarColor(self, r, g, b) self.__color = { r, g, b } end

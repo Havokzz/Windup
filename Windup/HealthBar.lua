@@ -48,12 +48,80 @@ healClip:SetAllPoints(bar)
 healClip:SetClipsChildren(true)
 healClip:SetFrameLevel(bar:GetFrameLevel() + 1)
 
+-- A status bar has no fill texture until one is set, and anchoring to that missing texture puts
+-- whatever is anchored somewhere else entirely, so each bar gets one before anything uses it.
 local healBar = CreateFrame("StatusBar", nil, healClip)
+healBar:SetStatusBarTexture(W.TEXTURE)
 healBar:SetPoint("TOPLEFT", bar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
 healBar:SetPoint("BOTTOMLEFT", bar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
 healBar:SetMinMaxValues(0, 1)
 healBar:SetValue(0)
 healBar:Hide()
+
+-- Shields (damage absorbs, such as Power Word: Shield): a striped white stretch after your health
+-- and any incoming heals, as the game's own frames draw them. Like the heals it is a status bar
+-- sized by the game from the hidden amount, inside the same clipping frame.
+--
+-- A shield too big for the health you're missing would be cut off there, which at full health is
+-- all of it. So when the game says it doesn't fit, the whole shield is drawn instead over the
+-- health, from the bar's right end leftwards, at its true size against your maximum health, with
+-- a glow on the right edge to mark it. Which of the two shows is the game's own yes or no, which
+-- may be hidden, so it is handed to SetAlphaFromBoolean, never tested here.
+local SHIELD = {
+  fill = { 1, 1, 1, 0.3 },                                            -- tint over the skin's bar texture
+  stripes = "Interface\\RaidFrame\\Shield-Overlay",          -- the game's own shield stripes
+  stripeAlpha = 0.8,
+  glow = "Interface\\RaidFrame\\Shield-Overshield",          -- the game's "more shield than shows"
+  glowWidth = 8,
+}
+
+local shieldBar = CreateFrame("StatusBar", nil, healClip)
+shieldBar:SetStatusBarTexture(W.TEXTURE)
+-- after the incoming heals (or the health, while no heals are coming: their bar is then empty)
+shieldBar:SetPoint("TOPLEFT", healBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
+shieldBar:SetPoint("BOTTOMLEFT", healBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
+shieldBar:SetMinMaxValues(0, 1)
+shieldBar:SetValue(0)
+shieldBar:Hide()
+
+local stripes = shieldBar:CreateTexture(nil, "ARTWORK", nil, 2)
+stripes:SetAllPoints(shieldBar:GetStatusBarTexture())
+stripes:SetTexture(SHIELD.stripes, "REPEAT", "REPEAT")
+stripes:SetHorizTile(true)
+stripes:SetVertTile(true)
+stripes:SetAlpha(SHIELD.stripeAlpha)
+
+-- The whole shield, over the health from the right end, for a shield that doesn't fit.
+local overBar = CreateFrame("StatusBar", nil, bar)
+overBar:SetStatusBarTexture(W.TEXTURE)
+overBar:SetAllPoints(bar)
+overBar:SetReverseFill(true)
+overBar:SetFrameLevel(bar:GetFrameLevel() + 1)
+overBar:SetMinMaxValues(0, 1)
+overBar:SetValue(0)
+overBar:Hide()
+
+local overStripes = overBar:CreateTexture(nil, "ARTWORK", nil, 2)
+overStripes:SetAllPoints(overBar:GetStatusBarTexture())
+overStripes:SetTexture(SHIELD.stripes, "REPEAT", "REPEAT")
+overStripes:SetHorizTile(true)
+overStripes:SetVertTile(true)
+overStripes:SetAlpha(SHIELD.stripeAlpha)
+
+-- The glow: shown only when there is a shield (a 0 to 1 bar that any amount fills) and it doesn't
+-- fit (the game's own yes or no, which may be hidden, so it sets the alpha itself).
+local glowHolder = CreateFrame("Frame", nil, bar)
+glowHolder:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
+glowHolder:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", 0, 0)
+glowHolder:SetWidth(SHIELD.glowWidth)
+glowHolder:SetFrameLevel(bar:GetFrameLevel() + 1)
+glowHolder:Hide()
+local glowSwitch = CreateFrame("StatusBar", nil, glowHolder)
+glowSwitch:SetAllPoints(glowHolder)
+glowSwitch:SetStatusBarTexture(SHIELD.glow)
+glowSwitch:GetStatusBarTexture():SetBlendMode("ADD")
+glowSwitch:SetMinMaxValues(0, 1)
+glowSwitch:SetValue(0)
 
 -- the text sits on its own layer, above the incoming heals
 local textFrame = CreateFrame("Frame", nil, bar)
@@ -134,8 +202,102 @@ local function Incoming()
   return nil
 end
 
+-- The shield on you, and whether it is bigger than the health you're missing. Either may be
+-- hidden. On older clients only the amount is known.
+local shieldCalc
+local function Shields()
+  if shieldCalc == nil then
+    shieldCalc = CreateUnitHealPredictionCalculator and CreateUnitHealPredictionCalculator() or false
+    if shieldCalc and Enum and Enum.UnitDamageAbsorbClampMode then
+      pcall(shieldCalc.SetDamageAbsorbClampMode, shieldCalc, Enum.UnitDamageAbsorbClampMode.MissingHealth)
+    end
+  end
+  if shieldCalc and UnitGetDetailedHealPrediction then
+    pcall(shieldCalc.ResetPredictedValues, shieldCalc)
+    if pcall(UnitGetDetailedHealPrediction, "player", "player", shieldCalc) then
+      local okTotal, total = pcall(shieldCalc.GetTotalDamageAbsorbs, shieldCalc)
+      local okFit, _, clamped = pcall(shieldCalc.GetDamageAbsorbs, shieldCalc)
+      -- "clamped" may be a hidden yes or no: even "x and y or z" tests it, which is an error, so
+      -- it is only ever passed on
+      if not okFit then clamped = nil end
+      if okTotal then return total, clamped end
+    end
+  end
+  if UnitGetTotalAbsorbs then
+    local ok, total = pcall(UnitGetTotalAbsorbs, "player")
+    if ok then return total, nil end
+  end
+  return nil, nil
+end
+
+local function HideShields()
+  shieldBar:SetValue(0)
+  shieldBar:Hide()
+  overBar:Hide()
+  glowHolder:Hide()
+end
+
+-- Shows the shield after the health when it fits ("clamped" false), or the whole of it over the
+-- health with the glow when it doesn't. A hidden yes or no can't be tested here, only handed on.
+local function ShowFit(clamped)
+  if W.IsSecret(clamped) then
+    local ok = glowHolder.SetAlphaFromBoolean
+      and pcall(glowHolder.SetAlphaFromBoolean, glowHolder, clamped, 1, 0)
+      and pcall(overBar.SetAlphaFromBoolean, overBar, clamped, 1, 0)
+      and pcall(shieldBar.SetAlphaFromBoolean, shieldBar, clamped, 0, 1)
+    if not ok then
+      -- can't tell: the stretch after the health only, as on clients without the yes or no
+      shieldBar:SetAlpha(1)
+      overBar:Hide()
+      glowHolder:Hide()
+      return
+    end
+  elseif clamped == nil then
+    shieldBar:SetAlpha(1)
+    overBar:Hide()
+    glowHolder:Hide()
+    return
+  else
+    glowHolder:SetAlpha(clamped and 1 or 0)
+    overBar:SetAlpha(clamped and 1 or 0)
+    shieldBar:SetAlpha(clamped and 0 or 1)
+  end
+  overBar:Show()
+  glowHolder:Show()
+end
+
+local function UpdateShields()
+  if not W.db.healthShields then
+    HideShields()
+    return
+  end
+  if preview then
+    shieldBar:SetMinMaxValues(0, 1)
+    shieldBar:SetValue(0.06)
+    shieldBar:SetAlpha(1)
+    shieldBar:Show()
+    overBar:Hide()
+    glowHolder:Hide()
+    return
+  end
+  local total, clamped = Shields()
+  if not W.IsSecret(total) and total == nil then
+    HideShields()
+    return
+  end
+  local most = UnitHealthMax("player")
+  shieldBar:SetMinMaxValues(0, most)
+  shieldBar:SetValue(total)
+  shieldBar:Show()
+  overBar:SetMinMaxValues(0, most)
+  overBar:SetValue(total)
+  glowSwitch:SetValue(total)
+  ShowFit(clamped)
+end
+
 local function UpdateHeals()
   if not W.db.healthHeals then
+    healBar:SetValue(0)
     healBar:Hide()
     return
   end
@@ -148,6 +310,7 @@ local function UpdateHeals()
   local amount = Incoming()
   -- a hidden value can't be compared with nil, so only a readable nil counts as nothing coming
   if not W.IsSecret(amount) and amount == nil then
+    healBar:SetValue(0)
     healBar:Hide()
     return
   end
@@ -159,12 +322,16 @@ end
 local function ColorHeals()
   local r, g, b = Color()
   healBar:SetStatusBarColor(r, g, b, HEAL_ALPHA)
+  local fill = SHIELD.fill
+  shieldBar:SetStatusBarColor(fill[1], fill[2], fill[3], fill[4])
+  overBar:SetStatusBarColor(fill[1], fill[2], fill[3], fill[4])
 end
 
 local function UpdateValue()
   bar:SetValue(UnitHealth("player"))
   if HasText() then UpdateText() end
   UpdateHeals()
+  UpdateShields()
 end
 
 local function ShowSample()
@@ -184,6 +351,7 @@ local function UpdateAll()
   if preview then
     ShowSample()
     UpdateHeals()
+    UpdateShields()
     return
   end
   bar:SetMinMaxValues(0, UnitHealthMax("player"))
@@ -200,7 +368,10 @@ end
 
 W.OnEvent("UNIT_HEALTH", OnHealth, true)
 W.OnEvent("UNIT_HEAL_PREDICTION", function()
-  if bar:IsShown() then UpdateHeals() end
+  if bar:IsShown() then UpdateHeals() UpdateShields() end
+end, true)
+W.OnEvent("UNIT_ABSORB_AMOUNT_CHANGED", function()
+  if bar:IsShown() then UpdateShields() end
 end, true)
 W.OnEvent("UNIT_MAXHEALTH", UpdateAll, true)
 W.OnEvent("PLAYER_ENTERING_WORLD", UpdateAll)
@@ -216,6 +387,9 @@ W.AddLayout(function()
   bar:SetHeight(height)
   healBar:SetWidth(db.width)
   healBar:SetStatusBarTexture(W.SkinTexture())
+  shieldBar:SetWidth(db.width)
+  shieldBar:SetStatusBarTexture(W.SkinTexture())
+  overBar:SetStatusBarTexture(W.SkinTexture())
   -- the text is sized to sit inside the bar
   local fontSize = math.max(7, math.min(14, height - 2))
   W.SetFont(amountText, fontSize, true)

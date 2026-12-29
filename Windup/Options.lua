@@ -442,6 +442,8 @@ Choice("healthColor", "Health bar colour", {
 }, function(value) return W.HealthColor(value) end)
 Checkbox("healthHeals", "Show incoming heals",
   "A fainter stretch past the end of your health: the heals on their way to you.")
+Checkbox("healthShields", "Show shields",
+  "A striped stretch after your health for shields such as Power Word: Shield. A shield bigger than the health you're missing is drawn over your health instead, from the right end, with a glow.")
 Checkbox("healthCurrent", "Show the amount",
   "Current and maximum health, as 540 / 600.")
 Checkbox("healthPercent", "Show the percentage",

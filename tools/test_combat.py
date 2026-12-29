@@ -29,6 +29,7 @@ function UnitPower(_, kind) return kind == 4 and 2 or 60 end
 function UnitPowerMax(_, kind) return kind == 4 and 5 or 100 end
 function UnitPowerPercent() return 60 end
 function UnitGetIncomingHeals() return 40 end
+function UnitGetTotalAbsorbs() return 120 end
 function GetComboPoints() return 2 end
 CurveConstants = { ScaleTo100 = 1 }
 function UnitCastingInfo()
@@ -49,7 +50,7 @@ C_Spell.IsCurrentSpell = function() return queued end
 C_Spell.GetSpellPowerCost = function() return { { type = 1, cost = 15 } } end
 C_SwingTimer = { EnableRangeCheck = function() end, IsTargetWithinSwingRange = function() return inRange end }
 Cover("UnitHealth", "UnitHealthMax", "UnitHealthPercent", "UnitPower", "UnitPowerMax", "UnitPowerPercent",
-  "UnitPowerType", "UnitGetIncomingHeals", "GetComboPoints", "UnitCastingInfo", "UnitChannelInfo",
+  "UnitPowerType", "UnitGetIncomingHeals", "UnitGetTotalAbsorbs", "GetComboPoints", "UnitCastingInfo", "UnitChannelInfo",
   "GetInventoryItemID", "C_CVar.GetCVar", "C_Spell.IsCurrentSpell", "C_Spell.GetSpellPowerCost",
   "C_SwingTimer.IsTargetWithinSwingRange")
 
@@ -174,6 +175,42 @@ def drawn():
       assert(n >= 2, "only " .. n .. " bars were given the hidden value")
     """)
     clean(game)
+
+
+# The game's heal-prediction calculator, giving hidden amounts and a hidden "doesn't fit".
+CALCULATOR = r"""
+CALCULATED = {}
+function CreateUnitHealPredictionCalculator()
+  local c = {}
+  for _, m in ipairs({ "SetIncomingHealClampMode", "SetDamageAbsorbClampMode", "ResetPredictedValues" }) do
+    c[m] = function() end
+  end
+  function c.GetIncomingHeals() return Secret(40), Secret(40), Secret(0), Secret(false) end
+  function c.GetTotalDamageAbsorbs() return Secret(120) end
+  function c.GetDamageAbsorbs() return Secret(60), Secret(true) end
+  return c
+end
+function UnitGetDetailedHealPrediction(unit, healer, calc) assert(calc, "no calculator") end
+Enum.UnitIncomingHealClampMode = { MissingHealth = 1 }
+Enum.UnitDamageAbsorbClampMode = { MissingHealth = 1 }
+"""
+
+
+@tests.case("hidden shields are drawn, from the calculator and without it")
+def shields():
+    for setup in ("", CALCULATOR):
+        game = Game("Windup", TOC, absent=[a for a in ABSENT if not setup or "Predict" not in a],
+                    setup='CLASS = "PRIEST"\n' + WORLD + setup)
+        game.start("WindupDB = { profiles = { Default = { locked = true, showHealth = true } }, chars = {} }")
+        game.lua.execute("""
+          EnterCombat(true, false)
+          Fire("UNIT_ABSORB_AMOUNT_CHANGED", "player"); Fire("UNIT_HEAL_PREDICTION", "player")
+          local n = Drawn(function(v) return issecretvalue(v) end)
+          assert(n >= 3, "only " .. n .. " bars were given hidden values")
+          ADDON.Set("healthShields", false); Fire("UNIT_ABSORB_AMOUNT_CHANGED", "player")
+          LeaveCombat(); Tick(1)
+        """)
+        clean(game)
 
 
 @tests.case("readable again after the fight")
