@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+
+- Health bar: incoming heals are now green, so they are easier to see whatever colour your health bar is.
+- Health bar: a shield drawn over your health is brighter, with a line at each end, so its size is easier to see.
+
 ## 1.7.0
 
 - Health bar: shields such as Power Word: Shield show as a striped stretch after your health. A shield bigger than the health you're missing is drawn over your health at its full size, with a glow. It can be turned off in the options.

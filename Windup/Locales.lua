@@ -112,11 +112,11 @@ local zhCN = {
   ["Dark green"] = "深绿色",
   ["Blizzard green"] = "暴雪绿",
   ["Show incoming heals"] = "显示即将到来的治疗",
-  ["A fainter stretch past the end of your health: the heals on their way to you."] =
-    "生命值末端之后的一段浅色区域：即将对你生效的治疗。",
+  ["A green stretch past the end of your health: the heals on their way to you."] =
+    "生命值末端之后的一段绿色区域：即将对你生效的治疗。",
   ["Show shields"] = "显示护盾",
-  ["A striped stretch after your health for shields such as Power Word: Shield. A shield bigger than the health you're missing is drawn over your health instead, from the right end, with a glow."] =
-    "生命值之后的一段条纹区域，表示真言术：盾等护盾。护盾大于已损失的生命值时，会改为从右端覆盖在生命值上显示，并带有发光效果。",
+  ["A striped stretch after your health for shields such as Power Word: Shield. A shield bigger than the health you're missing is drawn over your health instead, from the right end, marked by a thin line."] =
+    "生命值之后的一段条纹区域，表示真言术：盾等护盾。护盾大于已损失的生命值时，会改为从右端覆盖在生命值上显示，并以一条细线标记。",
   ["Show the amount"] = "显示数值",
   ["Current and maximum health, as 540 / 600."] = "当前和最大生命值，显示为 540 / 600。",
 

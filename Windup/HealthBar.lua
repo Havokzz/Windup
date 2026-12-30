@@ -41,7 +41,10 @@ bar:Hide()
 -- starting where the fill ends, with the maximum as its range and the incoming amount as its
 -- value, so the game sizes it and the hidden amounts are never read. A frame that clips its
 -- children stops it at the bar's end, should more be coming than health is missing.
-local HEAL_ALPHA = 0.5
+-- Incoming heals are green, as on the game's own frames, whatever colour the health is: a bright
+-- green, or a pale one on a green health bar so the two can be told apart.
+local HEAL_COLOR = { 0.3, 1.0, 0.4, 0.75 }
+local HEAL_COLOR_ON_GREEN = { 0.75, 1.0, 0.75, 0.75 }
 
 local healClip = CreateFrame("Frame", nil, bar)
 healClip:SetAllPoints(bar)
@@ -71,8 +74,16 @@ local SHIELD = {
   fill = { 1, 1, 1, 0.3 },                                            -- tint over the skin's bar texture
   stripes = "Interface\\RaidFrame\\Shield-Overlay",          -- the game's own shield stripes
   stripeAlpha = 0.8,
-  glow = "Interface\\RaidFrame\\Shield-Overshield",          -- the game's "more shield than shows"
-  glowWidth = 8,
+  -- the "more shield than shows" mark: a thin solid line, so a small shield's stripes beside it
+  -- can still be seen (the game's own soft glow was 8 px and covered them)
+  glow = "Interface\\Buttons\\WHITE8X8",
+  glowColor = { 1, 1, 1, 0.9 },
+  glowWidth = 2,
+  -- the whole shield drawn over the health: stronger than the stretch after it, since it sits on
+  -- a bright fill, with a line where it starts so its size reads at a glance
+  overFill = { 1, 1, 1, 0.45 },
+  overStripeAlpha = 1,
+  edgeWidth = 2,
 }
 
 local shieldBar = CreateFrame("StatusBar", nil, healClip)
@@ -106,7 +117,18 @@ overStripes:SetAllPoints(overBar:GetStatusBarTexture())
 overStripes:SetTexture(SHIELD.stripes, "REPEAT", "REPEAT")
 overStripes:SetHorizTile(true)
 overStripes:SetVertTile(true)
-overStripes:SetAlpha(SHIELD.stripeAlpha)
+overStripes:SetAlpha(SHIELD.overStripeAlpha)
+
+-- The line at the shield's left end. A 0 to 1 bar that any amount fills, so with no shield there
+-- is no line, even when the game says "doesn't fit".
+local overEdge = CreateFrame("StatusBar", nil, overBar)
+overEdge:SetStatusBarTexture(SHIELD.glow)
+overEdge:SetStatusBarColor(SHIELD.glowColor[1], SHIELD.glowColor[2], SHIELD.glowColor[3], SHIELD.glowColor[4])
+overEdge:SetPoint("TOPLEFT", overBar:GetStatusBarTexture(), "TOPLEFT", 0, 0)
+overEdge:SetPoint("BOTTOMLEFT", overBar:GetStatusBarTexture(), "BOTTOMLEFT", 0, 0)
+overEdge:SetWidth(SHIELD.edgeWidth)
+overEdge:SetMinMaxValues(0, 1)
+overEdge:SetValue(0)
 
 -- The glow: shown only when there is a shield (a 0 to 1 bar that any amount fills) and it doesn't
 -- fit (the game's own yes or no, which may be hidden, so it sets the alpha itself).
@@ -119,7 +141,7 @@ glowHolder:Hide()
 local glowSwitch = CreateFrame("StatusBar", nil, glowHolder)
 glowSwitch:SetAllPoints(glowHolder)
 glowSwitch:SetStatusBarTexture(SHIELD.glow)
-glowSwitch:GetStatusBarTexture():SetBlendMode("ADD")
+glowSwitch:SetStatusBarColor(SHIELD.glowColor[1], SHIELD.glowColor[2], SHIELD.glowColor[3], SHIELD.glowColor[4])
 glowSwitch:SetMinMaxValues(0, 1)
 glowSwitch:SetValue(0)
 
@@ -291,6 +313,7 @@ local function UpdateShields()
   shieldBar:Show()
   overBar:SetMinMaxValues(0, most)
   overBar:SetValue(total)
+  overEdge:SetValue(total)
   glowSwitch:SetValue(total)
   ShowFit(clamped)
 end
@@ -321,10 +344,12 @@ end
 
 local function ColorHeals()
   local r, g, b = Color()
-  healBar:SetStatusBarColor(r, g, b, HEAL_ALPHA)
+  local heal = (g > r + 0.2 and g > b + 0.2) and HEAL_COLOR_ON_GREEN or HEAL_COLOR
+  healBar:SetStatusBarColor(heal[1], heal[2], heal[3], heal[4])
   local fill = SHIELD.fill
   shieldBar:SetStatusBarColor(fill[1], fill[2], fill[3], fill[4])
-  overBar:SetStatusBarColor(fill[1], fill[2], fill[3], fill[4])
+  local over = SHIELD.overFill
+  overBar:SetStatusBarColor(over[1], over[2], over[3], over[4])
 end
 
 local function UpdateValue()
